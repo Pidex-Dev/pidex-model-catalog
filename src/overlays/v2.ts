@@ -100,6 +100,36 @@ export const catalogOptionRules = [
       },
     },
   },
+  {
+    modelMatch: 'MiniMax-M3',
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: 'https://api\\.minimax\\.(?:cn|io)/v1/?',
+    optionSpecs: {
+      reasoningLevel: {
+        map: '{"thinking": {"type": reasoningLevel == "disabled" ? "disabled" : "adaptive"}}',
+      },
+    },
+  },
+  {
+    modelMatch: 'MiniMax-M3',
+    apiTypeMatch: 'anthropic-messages',
+    baseUrlMatch: 'https://api\\.minimax\\.(?:cn|io)/anthropic/?',
+    optionSpecs: {
+      reasoningLevel: {
+        map: '{"thinking": {"type": reasoningLevel == "disabled" ? "disabled" : "adaptive"}}',
+      },
+    },
+  },
+  {
+    modelMatch: 'MiniMax-M3\\.1-Flash',
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: 'https://api\\.minimax\\.(?:cn|io)/v1/?',
+    optionSpecs: {
+      reasoningLevel: {
+        map: '{"thinking": {"type": "adaptive"}, "reasoning_effort": reasoningLevel}',
+      },
+    },
+  },
 ] satisfies NonNullable<ModelsDocumentV2['optionRules']>
 
 export const providerRules: Readonly<
