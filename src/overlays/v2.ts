@@ -67,6 +67,19 @@ export const canonicalModelNames: Readonly<Record<string, string>> = {
 
 export const catalogOptionRules = [
   {
+    modelMatch: 'qwen3\\.8-(?:max|flash)',
+    apiTypeMatch: 'anthropic-messages',
+    baseUrlMatch:
+      'https://(?:(?:ap-southeast-1|cn-beijing|eu-central-1|cn-hongkong|ap-northeast-1|us-east-1)\\.)?maas\\.qwencloudapi\\.com/apps/anthropic/?',
+    optionSpecs: {
+      reasoningLevel: {
+        map: `reasoningLevel == "none"
+          ? {"thinking": {"type": "disabled"}}
+          : {"output_config": {"effort": reasoningLevel}}`,
+      },
+    },
+  },
+  {
     modelMatch: 'kimi-k3\\.1-pro-prime',
     apiTypeMatch: 'openai-responses',
     baseUrlMatch: 'https://maas\\.qianwenaiapi\\.com/compatible-mode/v1/?',
