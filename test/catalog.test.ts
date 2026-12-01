@@ -164,7 +164,7 @@ describe('pidex-model-catalog', () => {
     expect(minimaxCnFlash?.pricing?.currency).toBe('CNY')
     expect(minimaxCnFlash?.pricing?.idle.input).toBe(1)
     expect(minimaxCnFlash?.reasoning_options).toEqual([
-      { type: 'effort', values: ['low', 'medium', 'high', 'xhigh', 'max'], default: 'max' },
+      { type: 'effort', values: ['max', 'low', 'medium', 'high', 'xhigh'], default: 'max' },
     ])
 
     const minimaxGlobalFlash = doc.providers.minimax?.models['MiniMax-M3.1-Flash']

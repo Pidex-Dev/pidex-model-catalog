@@ -60,7 +60,7 @@ export const minimaxCnOverlay: ProviderOverlay = {
       reasoning: true,
       interleaved: { field: 'reasoning_content' },
       reasoning_options: [
-        { type: 'effort', values: ['low', 'medium', 'high', 'xhigh', 'max'], default: 'max' },
+        { type: 'effort', values: ['max', 'low', 'medium', 'high', 'xhigh'], default: 'max' },
       ],
       pricing: withFlatPricing(FLAT_CNY, {
         input: 1,
@@ -112,7 +112,7 @@ export const minimaxOverlay: ProviderOverlay = {
       reasoning: true,
       interleaved: { field: 'reasoning_content' },
       reasoning_options: [
-        { type: 'effort', values: ['low', 'medium', 'high', 'xhigh', 'max'], default: 'max' },
+        { type: 'effort', values: ['max', 'low', 'medium', 'high', 'xhigh'], default: 'max' },
       ],
       pricing: withFlatPricing(FLAT_USD, {
         input: 0.15,
