@@ -65,6 +65,11 @@ export const canonicalModelNames: Readonly<Record<string, string>> = {
   'glm-5.3-flashx': 'zhipuai/glm-5.3-flashx',
 }
 
+const CHAT_REASONING_OPTION = {
+  reasoningLevel: { map: '{"reasoning_effort": reasoningLevel}' },
+}
+const RESPONSES_AND_CHAT = ['openai-responses', 'openai-completions'] as const
+
 export const catalogOptionRules = [
   {
     modelMatch: 'qwen3\\.8-(?:max|flash)',
@@ -78,6 +83,24 @@ export const catalogOptionRules = [
           : {"output_config": {"effort": reasoningLevel}}`,
       },
     },
+  },
+  {
+    modelMatch: 'gpt-6\\.(?:2-(?:astra|sol)|1-terra)|gpt-6-luna',
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: 'https://api\\.openai\\.com/v1/?',
+    optionSpecs: CHAT_REASONING_OPTION,
+  },
+  {
+    modelMatch: 'grok-4\\.[3567]',
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: 'https://api\\.x\\.ai/v1/?',
+    optionSpecs: CHAT_REASONING_OPTION,
+  },
+  {
+    modelMatch: 'gemini-4-(?:argon|carbon|hydrogen|neon)|gemini-3\\.8-flash',
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: 'https://generativelanguage\\.googleapis\\.com/v1beta/openai/?',
+    optionSpecs: CHAT_REASONING_OPTION,
   },
   {
     modelMatch: 'kimi-k3\\.1-pro-prime',
@@ -174,6 +197,33 @@ export const providerRules: Readonly<
     }
   >
 > = {
+  openai: {
+    supportedProtocols: {
+      'gpt-6.2-astra': RESPONSES_AND_CHAT,
+      'gpt-6.2-sol': RESPONSES_AND_CHAT,
+      'gpt-6.1-terra': RESPONSES_AND_CHAT,
+      'gpt-6-luna': RESPONSES_AND_CHAT,
+    },
+  },
+  'openai-codex': { billingMode: 'subscription' },
+  xai: {
+    supportedProtocols: {
+      'grok-4.3': RESPONSES_AND_CHAT,
+      'grok-4.5': RESPONSES_AND_CHAT,
+      'grok-4.6': RESPONSES_AND_CHAT,
+      'grok-4.7': RESPONSES_AND_CHAT,
+      'grok-4.20-multi-agent': ['openai-responses'],
+    },
+  },
+  google: {
+    supportedProtocols: {
+      'gemini-4-argon': ['openai-completions'],
+      'gemini-4-carbon': ['openai-completions'],
+      'gemini-4-hydrogen': ['openai-completions'],
+      'gemini-4-neon': ['openai-completions'],
+      'gemini-3.8-flash': ['google-generative-ai', 'openai-completions'],
+    },
+  },
   deepseek: {
     supportedProtocols: {
       'deepseek-flash': OPENAI_FIRST_PROTOCOLS,
