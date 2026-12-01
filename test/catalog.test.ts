@@ -9,6 +9,7 @@ import { validateCatalogDocument } from '../scripts/validate'
 import { validateCatalogV2 } from '../scripts/validate-v2'
 import { ManifestV2, ModelsV2, ProvidersV2, type V2Api } from '../src/schema/catalog-v2'
 import { validateOptionSpecs } from '../src/schema/cel-check'
+import { compileModelOptionMap } from '../src/schema/option-map/compiler'
 import { validatePricing } from '../src/schema/pricing'
 import { scaleUnitPrices, withHalfPriceIdle, withOffPeakSchedule } from '../src/schedules/helpers'
 import { DEEPSEEK_OFF_PEAK_CN, FLAT_USD, QIANWEN_OFF_PEAK_CN, QIANWEN_OFF_PEAK_USD } from '../src/schedules/templates'
@@ -131,6 +132,14 @@ describe('pidex-model-catalog', () => {
     })
 
     const minimaxCnM3 = doc.providers['minimax-cn']?.models['MiniMax-M3']
+    for (const providerId of ['minimax', 'minimax-cn']) {
+      const spec = doc.providers[providerId]?.models['MiniMax-M3']?.option_specs?.reasoningLevel
+      expect(spec?.values).toEqual(['default', 'disabled', 'enabled'])
+      const map = compileModelOptionMap(spec!.map!, 'reasoningLevel')
+      expect(map.evaluate(spec!.values![0]!)).toEqual({})
+      expect(map.evaluate('disabled')).toEqual({ thinking: { type: 'disabled' } })
+      expect(map.evaluate('enabled')).toEqual({ thinking: { type: 'adaptive' } })
+    }
     expect(minimaxCnM3?.base_url).toBe('https://api.minimax.cn/anthropic')
     expect(minimaxCnM3?.limit).toEqual({ context: 1_000_000, output: 524_288 })
     expect(minimaxCnM3?.modalities?.input).toEqual(['text', 'image', 'video'])
