@@ -66,6 +66,13 @@ const v26BaseModel = (
   ...extra,
 })
 
+const v26PaygoModel = (extra: ModelFactsPatch): ModelFactsPatch =>
+  v26BaseModel('https://api.xiaomimimo.com/v1', {
+    reasoning_options: [{ type: 'toggle', default: 'enabled' }],
+    option_specs: { reasoningLevel: { values: ['enabled', 'disabled'] } },
+    ...extra,
+  })
+
 /**
  * Xiaomi MiMo Open Platform pay-as-you-go (`sk-` key) official USD pricing & protocol endpoints.
  * Sources:
@@ -93,7 +100,7 @@ export const xiaomiOverlay: ProviderOverlay = {
   npm: '@ai-sdk/openai-compatible',
   excludeModels: XIAOMI_RETIRED_MODELS,
   models: {
-    'mimo-v2.6-pro': v26BaseModel('https://api.xiaomimimo.com/v1', {
+    'mimo-v2.6-pro': v26PaygoModel({
       canonical_model_id: 'xiaomi/mimo-v2.6-pro',
       name: 'MiMo-V2.6-Pro',
       pricing: withFlatPricing(FLAT_USD, {
@@ -103,7 +110,7 @@ export const xiaomiOverlay: ProviderOverlay = {
         cacheWrite: 0,
       }),
     }),
-    'mimo-v2.6-pro-ultraspeed': v26BaseModel('https://api.xiaomimimo.com/v1', {
+    'mimo-v2.6-pro-ultraspeed': v26PaygoModel({
       name: 'MiMo-V2.6-Pro-UltraSpeed',
       pricing: withFlatPricing(FLAT_USD, {
         input: 4.35,
@@ -112,7 +119,7 @@ export const xiaomiOverlay: ProviderOverlay = {
         cacheWrite: 0,
       }),
     }),
-    'mimo-v2.6-flash': v26BaseModel('https://api.xiaomimimo.com/v1', {
+    'mimo-v2.6-flash': v26PaygoModel({
       canonical_model_id: 'xiaomi/mimo-v2.6-flash',
       name: 'MiMo-V2.6-Flash',
       pricing: withFlatPricing(FLAT_USD, {
@@ -143,7 +150,7 @@ export const xiaomiCnOverlay: ProviderOverlay = {
   npm: '@ai-sdk/openai-compatible',
   excludeModels: XIAOMI_RETIRED_MODELS,
   models: {
-    'mimo-v2.6-pro': v26BaseModel('https://api.xiaomimimo.com/v1', {
+    'mimo-v2.6-pro': v26PaygoModel({
       canonical_model_id: 'xiaomi/mimo-v2.6-pro',
       name: 'MiMo-V2.6-Pro',
       pricing: withFlatPricing(FLAT_CNY, {
@@ -153,7 +160,7 @@ export const xiaomiCnOverlay: ProviderOverlay = {
         cacheWrite: 0,
       }),
     }),
-    'mimo-v2.6-pro-ultraspeed': v26BaseModel('https://api.xiaomimimo.com/v1', {
+    'mimo-v2.6-pro-ultraspeed': v26PaygoModel({
       name: 'MiMo-V2.6-Pro-UltraSpeed',
       pricing: withFlatPricing(FLAT_CNY, {
         input: 30,
@@ -162,7 +169,7 @@ export const xiaomiCnOverlay: ProviderOverlay = {
         cacheWrite: 0,
       }),
     }),
-    'mimo-v2.6-flash': v26BaseModel('https://api.xiaomimimo.com/v1', {
+    'mimo-v2.6-flash': v26PaygoModel({
       canonical_model_id: 'xiaomi/mimo-v2.6-flash',
       name: 'MiMo-V2.6-Flash',
       pricing: withFlatPricing(FLAT_CNY, {

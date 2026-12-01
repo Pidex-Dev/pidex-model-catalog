@@ -171,6 +171,16 @@ export const catalogOptionRules = [
       },
     },
   },
+  {
+    modelMatch: 'mimo-v2\\.6-(?:pro(?:-ultraspeed)?|flash)',
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: 'https://api\\.xiaomimimo\\.com/v1/?',
+    optionSpecs: {
+      reasoningLevel: {
+        map: '{"thinking": {"type": reasoningLevel == "disabled" || reasoningLevel == "none" ? "disabled" : "enabled"}}',
+      },
+    },
+  },
 ] satisfies NonNullable<ModelsDocumentV2['optionRules']>
 
 export const providerRules: Readonly<
