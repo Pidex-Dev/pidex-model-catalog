@@ -49,6 +49,10 @@ const flatUsdUnknownCache = (input: number, output: number) =>
   })
 
 const QWEN38_REASONING_OPTIONS = [
+  { type: 'effort' as const, values: ['xhigh', 'low', 'medium', 'none'], default: 'xhigh' },
+]
+
+const QWEN38_MAX_SNAPSHOT_REASONING_OPTIONS = [
   { type: 'toggle' as const },
   { type: 'effort' as const, values: ['low', 'medium', 'xhigh'] },
   { type: 'budget_tokens' as const, min: 0, max: 262_144 },
@@ -90,7 +94,7 @@ const BASE_FACTS: Readonly<Record<string, Omit<ModelFactsPatch, 'pricing' | 'cos
   'qwen3.8-max-0902': {
     canonical_model_id: 'alibaba/qwen3.8-max-0902',
     interleaved: INTERLEAVED_REASONING,
-    reasoning_options: QWEN38_REASONING_OPTIONS,
+    reasoning_options: QWEN38_MAX_SNAPSHOT_REASONING_OPTIONS,
   },
   'qwen3.8-flash': {
     canonical_model_id: 'alibaba/qwen3.8-flash',
