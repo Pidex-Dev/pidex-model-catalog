@@ -1312,3 +1312,47 @@ test('OpenCode pay-as-you-go and OpenCode Go subscription build with native prot
     scheduleId: 'flat-usd',
   })
 })
+
+test('keeps new direct models and retired Codex routes scoped to their providers', async () => {
+  const legacy = await buildCatalog()
+  const { providers: catalog, models: knowledge } = buildCatalogV2(legacy)
+  const api = catalog.providers.openai!
+  const codex = catalog.providers['openai-codex']!
+
+  expect(api.protocolEndpoints['openai-responses']).toBe('https://api.openai.com/v1')
+  expect(codex.protocolEndpoints).toEqual({
+    'openai-codex-responses': 'https://chatgpt.com/backend-api',
+  })
+  expect(codex.billingMode).toBe('subscription')
+  for (const id of ['gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-terra']) {
+    expect(api.models[id]?.modelRef).toBe(`openai/${id}`)
+    expect(codex.models[id]?.modelRef).toBe(api.models[id]?.modelRef)
+    expect(legacy.providers['openai-codex']?.models[id]?.reasoning_options?.[0]?.values?.[0]).toBe('low')
+  }
+  for (const id of ['gpt-5.3-codex-spark', 'gpt-5.5']) {
+    expect(api.models[id]).toBeDefined()
+    expect(codex.models[id]).toBeUndefined()
+    expect(knowledge.models[`openai/${id}`]?.providers['openai-codex']).toBeUndefined()
+  }
+  expect(legacy.providers.openai?.models['gpt-6.1-terra']?.thinking_level_map?.off).toBe('none')
+  expect(legacy.providers['openai-codex']?.models['gpt-6.1-terra']?.thinking_level_map?.off).toBeNull()
+
+  expect(catalog.providers.xai?.models['grok-4.20-multi-agent']).toMatchObject({
+    modelRef: 'xai/grok-4.20-multi-agent-0309',
+    aliases: ['grok-4.20-multi-agent-0309'],
+    supportedProtocols: ['openai-responses'],
+  })
+  expect(legacy.providers.xai?.models['grok-4.20-multi-agent']?.reasoning_options).toEqual([
+    { type: 'effort', values: ['low', 'high'] },
+  ])
+  expect(knowledge.models['xai/grok-4.20-multi-agent-0309']?.providers.xai?.pricing?.busy?.tiers?.[0])
+    .toMatchObject({ inputTokensAbove: 199_999, input: 2.5, output: 5 })
+  for (const id of ['gemini-4-argon', 'gemini-4-carbon', 'gemini-4-hydrogen', 'gemini-4-neon']) {
+    expect(catalog.providers.google?.models[id]).toMatchObject({
+      api: 'openai-completions',
+      supportedProtocols: ['openai-completions'],
+    })
+  }
+  expect(legacy.providers.google?.models['gemini-4-neon']?.thinking_level_map?.xhigh).toBe('xhigh')
+  expect(legacy.providers.google?.models['gemini-4-carbon']?.thinking_level_map?.xhigh).toBeNull()
+})
