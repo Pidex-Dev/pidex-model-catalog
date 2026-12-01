@@ -12,6 +12,16 @@ const MINIMAX_M3_LIMIT = {
   output: 524_288,
 }
 
+// Pidex selects the first value when no variant is set. Omit thinking so each protocol uses its default.
+export const minimaxM3OptionSpecs = {
+  reasoningLevel: {
+    values: ['default', 'disabled', 'enabled'],
+    map: `reasoningLevel == "default"
+      ? {}
+      : {"thinking": {"type": reasoningLevel == "disabled" ? "disabled" : "adaptive"}}`,
+  },
+}
+
 const MINIMAX_M31_FLASH_COMPAT = {
   forceAdaptiveThinking: true,
 } as const
@@ -76,6 +86,7 @@ export const minimaxCnOverlay: ProviderOverlay = {
       reasoning: true,
       interleaved: { field: 'reasoning_content' },
       reasoning_options: [{ type: 'toggle' }],
+      option_specs: minimaxM3OptionSpecs,
       pricing: withFlatPricing(FLAT_CNY, {
         input: 2.1,
         output: 8.4,
@@ -127,6 +138,7 @@ export const minimaxOverlay: ProviderOverlay = {
       reasoning: true,
       interleaved: { field: 'reasoning_content' },
       reasoning_options: [{ type: 'toggle' }],
+      option_specs: minimaxM3OptionSpecs,
       pricing: withFlatPricing(FLAT_USD, {
         input: 0.3,
         output: 1.2,

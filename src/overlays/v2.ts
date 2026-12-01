@@ -2,6 +2,7 @@ import { withFlatPricing } from '../schedules/helpers'
 import { FLAT_USD } from '../schedules/templates'
 import type { ProviderOverlay } from '../schema/catalog'
 import type { ModelsDocumentV2, PricingPromotion, V2Api } from '../schema/catalog-v2'
+import { minimaxM3OptionSpecs } from './providers/minimax'
 import { opencodeGoOverlay, opencodeOverlay } from './providers/opencode'
 import {
   qwenTokenPlanOverlay,
@@ -117,21 +118,13 @@ export const catalogOptionRules = [
     modelMatch: 'MiniMax-M3',
     apiTypeMatch: 'openai-completions',
     baseUrlMatch: 'https://api\\.minimax\\.(?:cn|io)/v1/?',
-    optionSpecs: {
-      reasoningLevel: {
-        map: '{"thinking": {"type": reasoningLevel == "disabled" ? "disabled" : "adaptive"}}',
-      },
-    },
+    optionSpecs: minimaxM3OptionSpecs,
   },
   {
     modelMatch: 'MiniMax-M3',
     apiTypeMatch: 'anthropic-messages',
     baseUrlMatch: 'https://api\\.minimax\\.(?:cn|io)/anthropic/?',
-    optionSpecs: {
-      reasoningLevel: {
-        map: '{"thinking": {"type": reasoningLevel == "disabled" ? "disabled" : "adaptive"}}',
-      },
-    },
+    optionSpecs: minimaxM3OptionSpecs,
   },
   {
     modelMatch: 'MiniMax-M3\\.1-Flash',
