@@ -848,6 +848,11 @@ test('QwenCloud 6 regions and Singapore Token Plan build with regional pricing, 
       'openai-responses',
       'anthropic-messages',
     ])
+    expect(provider.models['kimi-k3.1-pro']?.thinkingLevelMap).toEqual({ off: null })
+    const kimi = knowledge.models['moonshotai/kimi-k3.1-pro']?.providers[providerId]
+    expect(kimi?.overrides?.option_specs?.reasoningLevel?.values).toEqual([
+      'max', 'high', 'medium', 'low', 'none',
+    ])
   }
 
   expect(catalog.providers['qwencloud-singapore']?.endpointAliases).toEqual([

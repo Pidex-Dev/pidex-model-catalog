@@ -80,6 +80,9 @@ const DEEPSEEK_V4_REASONING_OPTIONS = [
 
 const GLM5_REASONING_OPTIONS = [{ type: 'effort' as const, values: ['low', 'high', 'max'] }]
 
+const KIMI_K31_EFFORTS = ['max', 'high', 'medium', 'low']
+export const QWENCLOUD_KIMI_K31_REASONING_LEVELS = [...KIMI_K31_EFFORTS, 'none']
+
 const INTERLEAVED_REASONING = { field: 'reasoning_content' } as const
 
 const BASE_FACTS: Readonly<Record<string, Omit<ModelFactsPatch, 'pricing' | 'cost'>>> = {
@@ -197,6 +200,14 @@ const BASE_FACTS: Readonly<Record<string, Omit<ModelFactsPatch, 'pricing' | 'cos
   },
   'kimi-k3.1-pro': {
     canonical_model_id: 'moonshotai/kimi-k3.1-pro',
+    reasoning: true,
+    reasoning_options: [
+      { type: 'toggle', default: 'enabled' },
+      { type: 'effort', values: KIMI_K31_EFFORTS, default: 'max' },
+    ],
+    option_specs: { reasoningLevel: { values: QWENCLOUD_KIMI_K31_REASONING_LEVELS } },
+    // Omit Pi's implicit Responses effort when the caller has not selected an option.
+    thinking_level_map: { off: null },
   },
   'kimi-k3': {
     canonical_model_id: 'moonshotai/kimi-k3',
