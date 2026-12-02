@@ -6,6 +6,7 @@ import { minimaxM3OptionSpecs } from './providers/minimax'
 import { opencodeGoOverlay, opencodeOverlay } from './providers/opencode'
 import {
   qwenTokenPlanOverlay,
+  QWENCLOUD_KIMI_K31_REASONING_LEVELS,
   qwencloudBeijingOverlay,
   qwencloudFrankfurtOverlay,
   qwencloudHongkongOverlay,
@@ -71,17 +72,53 @@ const CHAT_REASONING_OPTION = {
 }
 const RESPONSES_AND_CHAT = ['openai-responses', 'openai-completions'] as const
 
+const QWENCLOUD_PAYGO_HOST =
+  'https://(?:(?:ap-southeast-1|cn-beijing|eu-central-1|cn-hongkong|ap-northeast-1|us-east-1)\\.)?maas\\.qwencloudapi\\.com'
+const QWENCLOUD_KIMI_K31_MODEL = 'kimi-k3\\.1-pro'
+
 export const catalogOptionRules = [
   {
     modelMatch: 'qwen3\\.8-(?:max|flash)',
     apiTypeMatch: 'anthropic-messages',
-    baseUrlMatch:
-      'https://(?:(?:ap-southeast-1|cn-beijing|eu-central-1|cn-hongkong|ap-northeast-1|us-east-1)\\.)?maas\\.qwencloudapi\\.com/apps/anthropic/?',
+    baseUrlMatch: `${QWENCLOUD_PAYGO_HOST}/apps/anthropic/?`,
     optionSpecs: {
       reasoningLevel: {
         map: `reasoningLevel == "none"
           ? {"thinking": {"type": "disabled"}}
           : {"output_config": {"effort": reasoningLevel}}`,
+      },
+    },
+  },
+  {
+    modelMatch: QWENCLOUD_KIMI_K31_MODEL,
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: `${QWENCLOUD_PAYGO_HOST}/compatible-mode/v1/?`,
+    optionSpecs: {
+      reasoningLevel: {
+        values: QWENCLOUD_KIMI_K31_REASONING_LEVELS,
+        map: 'reasoningLevel == "none" || reasoningLevel == "disabled" ? {"enable_thinking": false} : {"reasoning_effort": reasoningLevel}',
+      },
+    },
+  },
+  {
+    modelMatch: QWENCLOUD_KIMI_K31_MODEL,
+    apiTypeMatch: 'openai-responses',
+    baseUrlMatch: `${QWENCLOUD_PAYGO_HOST}/compatible-mode/v1/?`,
+    optionSpecs: {
+      reasoningLevel: {
+        values: QWENCLOUD_KIMI_K31_REASONING_LEVELS,
+        map: 'reasoningLevel == "none" || reasoningLevel == "disabled" ? {"enable_thinking": false} : {"reasoning": {"effort": reasoningLevel}}',
+      },
+    },
+  },
+  {
+    modelMatch: QWENCLOUD_KIMI_K31_MODEL,
+    apiTypeMatch: 'anthropic-messages',
+    baseUrlMatch: `${QWENCLOUD_PAYGO_HOST}/apps/anthropic/?`,
+    optionSpecs: {
+      reasoningLevel: {
+        values: QWENCLOUD_KIMI_K31_REASONING_LEVELS,
+        map: 'reasoningLevel == "none" || reasoningLevel == "disabled" ? {"thinking": {"type": "disabled"}} : {"output_config": {"effort": reasoningLevel}}',
       },
     },
   },
