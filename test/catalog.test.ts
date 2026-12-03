@@ -14,7 +14,7 @@ import { validatePricing } from '../src/schema/pricing'
 import { scaleUnitPrices, withHalfPriceIdle, withOffPeakSchedule } from '../src/schedules/helpers'
 import { DEEPSEEK_OFF_PEAK_CN, FLAT_USD, QIANWEN_OFF_PEAK_CN, QIANWEN_OFF_PEAK_USD } from '../src/schedules/templates'
 import { EXTRA_RECOMMENDATION_PROVIDERS, MARKET_VISIBLE_PROVIDERS } from '../src/allowlist'
-import { providerRules } from '../src/overlays/v2'
+import { catalogOptionRules, providerRules } from '../src/overlays/v2'
 
 describe('pidex-model-catalog', () => {
   test('DeepSeek half-price idle overlay builds valid pricing', () => {
@@ -88,6 +88,28 @@ describe('pidex-model-catalog', () => {
         'invalid-test',
       ),
     ).toThrow('Invalid reasoningLevel.map')
+  })
+
+  test('maps legacy reasoning selections to valid OpenCode Go and QwenCloud request fields', () => {
+    const qwenCloud = 'https://cn-beijing.maas.qwencloudapi.com/compatible-mode/v1'
+    const cases = [
+      ['hy4', 'openai-completions', 'https://opencode.ai/inference/go/openai/v1', 'disabled', { reasoning_effort: 'none' }],
+      ['hy4', 'openai-completions', 'https://opencode.ai/inference/go/openai/v1', 'high', { reasoning_effort: 'high' }],
+      ['qwen3.8-max-0902', 'openai-completions', qwenCloud, 'enabled', { reasoning_effort: 'xhigh' }],
+      ['qwen3.8-max-0902', 'openai-completions', qwenCloud, 'disabled', { reasoning_effort: 'none' }],
+      ['qwen3.8-max-0902', 'openai-responses', qwenCloud, 'off', { reasoning: { effort: 'none' } }],
+      ['qwen3.8-max-0902', 'openai-responses', qwenCloud, 'minimal', { reasoning: { effort: 'low' } }],
+    ] as const
+    for (const [modelId, api, baseUrl, level, expected] of cases) {
+      const rule = catalogOptionRules.find((candidate) =>
+        candidate.apiTypeMatch === api &&
+        new RegExp('^(?:' + candidate.modelMatch + ')$').test(modelId) &&
+        new RegExp('^(?:' + candidate.baseUrlMatch + ')$').test(baseUrl),
+      )
+      expect(rule).toBeDefined()
+      const map = compileModelOptionMap(rule!.optionSpecs.reasoningLevel.map, 'reasoningLevel')
+      expect(map.evaluate(level)).toEqual(expected)
+    }
   })
 
   test('full 3-layer catalog build succeeds, passes validation and keeps market isolation', async () => {

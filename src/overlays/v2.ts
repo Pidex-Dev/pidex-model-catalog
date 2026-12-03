@@ -76,7 +76,40 @@ const QWENCLOUD_PAYGO_HOST =
   'https://(?:(?:ap-southeast-1|cn-beijing|eu-central-1|cn-hongkong|ap-northeast-1|us-east-1)\\.)?maas\\.qwencloudapi\\.com'
 const QWENCLOUD_KIMI_K31_MODEL = 'kimi-k3\\.1-pro'
 
+const QWENCLOUD_MAX_SNAPSHOT_MODEL = 'qwen3\\.8-max-0902'
+const QWENCLOUD_MAX_SNAPSHOT_EFFORT = `reasoningLevel == "disabled" || reasoningLevel == "off" ? "none"
+  : reasoningLevel == "minimal" ? "low"
+  : reasoningLevel == "enabled" || reasoningLevel == "high" || reasoningLevel == "max" ? "xhigh"
+  : reasoningLevel`
+
 export const catalogOptionRules = [
+  {
+    modelMatch: QWENCLOUD_MAX_SNAPSHOT_MODEL,
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: `${QWENCLOUD_PAYGO_HOST}/compatible-mode/v1/?`,
+    optionSpecs: {
+      reasoningLevel: { map: `{"reasoning_effort": (${QWENCLOUD_MAX_SNAPSHOT_EFFORT})}` },
+    },
+  },
+  {
+    modelMatch: QWENCLOUD_MAX_SNAPSHOT_MODEL,
+    apiTypeMatch: 'openai-responses',
+    baseUrlMatch: `${QWENCLOUD_PAYGO_HOST}/compatible-mode/v1/?`,
+    optionSpecs: {
+      reasoningLevel: { map: `{"reasoning": {"effort": (${QWENCLOUD_MAX_SNAPSHOT_EFFORT})}}` },
+    },
+  },
+  {
+    modelMatch: 'hy4',
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: 'https://opencode\\.ai/inference/go/openai/v1/?',
+    optionSpecs: {
+      reasoningLevel: {
+        map: `{"reasoning_effort": reasoningLevel == "disabled" || reasoningLevel == "off" ? "none"
+          : reasoningLevel == "enabled" ? "high" : reasoningLevel}`,
+      },
+    },
+  },
   {
     modelMatch: 'qwen3\\.8-(?:max|flash)',
     apiTypeMatch: 'anthropic-messages',
