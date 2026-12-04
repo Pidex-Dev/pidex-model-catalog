@@ -50,6 +50,10 @@ const GLM52_THINKING_LEVEL_MAP = {
   xhigh: null,
 } as const
 
+const GLM54_EFFORT_OPTIONS = [
+  { type: 'effort' as const, values: ['max', 'low', 'high'], default: 'max' },
+]
+
 const GLM_EFFORT_OPTIONS = [
   { type: 'effort' as const, values: ['low', 'high', 'max'], default: 'max' },
 ]
@@ -145,7 +149,7 @@ export const zaiOverlay: ProviderOverlay = {
       limit: { context: 1_000_000, output: 131_072 },
       modalities: GLM_MULTIMODAL_MODALITIES,
       structured_output: true,
-      reasoning_options: GLM_EFFORT_OPTIONS,
+      reasoning_options: GLM54_EFFORT_OPTIONS,
     }),
     'glm-5.3': codingModel(ZAI_GLOBAL_OPENAI_URL, {
       canonical_model_id: 'zhipuai/glm-5.3',
@@ -244,7 +248,7 @@ export const zaiCodingCnOverlay: ProviderOverlay = {
       limit: { context: 1_000_000, output: 131_072 },
       modalities: GLM_MULTIMODAL_MODALITIES,
       structured_output: true,
-      reasoning_options: GLM_EFFORT_OPTIONS,
+      reasoning_options: GLM54_EFFORT_OPTIONS,
     }),
     'glm-5.3': codingModel(ZAI_CN_OPENAI_URL, {
       canonical_model_id: 'zhipuai/glm-5.3',

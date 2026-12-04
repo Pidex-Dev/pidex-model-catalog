@@ -198,6 +198,26 @@ export const catalogOptionRules = [
     },
   },
   {
+    modelMatch: 'glm-5\\.4',
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: 'https://(?:api\\.z\\.ai|open\\.bigmodel\\.cn)/api/coding/paas/v4/?',
+    optionSpecs: {
+      reasoningLevel: {
+        map: '{"thinking": {"type": "enabled"}, "reasoning_effort": reasoningLevel}',
+      },
+    },
+  },
+  {
+    modelMatch: 'glm-5\\.4',
+    apiTypeMatch: 'anthropic-messages',
+    baseUrlMatch: 'https://(?:api\\.z\\.ai|open\\.bigmodel\\.cn)/api/anthropic/?',
+    optionSpecs: {
+      reasoningLevel: {
+        map: '{"output_config": {"effort": reasoningLevel}}',
+      },
+    },
+  },
+  {
     modelMatch: 'glm-5\\.3-flashx-legal',
     apiTypeMatch: 'openai-completions',
     baseUrlMatch: 'https://api\\.z\\.ai/api/paas/v4/?',

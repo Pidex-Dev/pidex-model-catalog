@@ -1124,6 +1124,11 @@ test('Z.AI Global & China Coding Plans include GLM-5.4, keep callable legacy/hig
   expect(glm54.reasoning_options).toEqual([
     { type: 'effort', values: ['low', 'high', 'max'], default: 'max' },
   ])
+  for (const providerId of ['zai', 'zai-coding-cn']) {
+    expect(glm54.providers[providerId]?.overrides?.reasoning_options).toEqual([
+      { type: 'effort', values: ['max', 'low', 'high'], default: 'max' },
+    ])
+  }
   expect(glm54.providers.zai?.pricing).toEqual({
     billingMode: 'subscription',
     scheduleId: 'flat-usd',
