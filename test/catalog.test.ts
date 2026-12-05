@@ -135,23 +135,22 @@ describe('pidex-model-catalog', () => {
     expect(flash?.pricing?.currency).toBe('CNY')
     expect(flash?.pricing?.idle.input).toBe(1)
     expect(flash?.pricing?.busy.input).toBe(2)
-    expect(flash?.reasoning_options).toEqual([
-      { type: 'toggle' },
-      { type: 'effort', values: ['low', 'high', 'max'], default: 'high' },
-    ])
-
     const v4Pro = doc.providers.deepseek?.models['deepseek-v4-pro']
-    expect(v4Pro?.reasoning_options).toEqual([
-      { type: 'toggle' },
-      { type: 'effort', values: ['low', 'high', 'max'], default: 'high' },
-    ])
-    expect(v4Pro?.thinking_level_map).toEqual({
-      high: 'high',
-      low: 'low',
-      max: 'max',
-      medium: null,
-      minimal: null,
-    })
+    for (const model of [flash, v4Pro]) {
+      expect(model?.reasoning_options).toEqual([
+        { type: 'toggle', default: 'enabled' },
+        { type: 'effort', values: ['low', 'high', 'max'], default: 'high' },
+      ])
+      expect(model?.option_specs?.reasoningLevel?.values).toEqual(['high', 'low', 'max', 'disabled'])
+      expect(model?.thinking_level_map).toEqual({
+        high: 'high',
+        low: 'low',
+        max: 'max',
+        medium: null,
+        minimal: null,
+        off: null,
+      })
+    }
 
     const minimaxCnM3 = doc.providers['minimax-cn']?.models['MiniMax-M3']
     for (const providerId of ['minimax', 'minimax-cn']) {

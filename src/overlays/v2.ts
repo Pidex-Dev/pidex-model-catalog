@@ -82,7 +82,47 @@ const QWENCLOUD_MAX_SNAPSHOT_EFFORT = `reasoningLevel == "disabled" || reasoning
   : reasoningLevel == "enabled" || reasoningLevel == "high" || reasoningLevel == "max" ? "xhigh"
   : reasoningLevel`
 
+const DEEPSEEK_CHAT_MODEL = 'deepseek-(?:flash|v4-pro)'
+const DEEPSEEK_OPENAI_ENDPOINT = 'https://api\\.deepseek\\.com/?'
+const DEEPSEEK_OFF = 'reasoningLevel == "disabled" || reasoningLevel == "none" || reasoningLevel == "off"'
+const DEEPSEEK_EFFORT = `reasoningLevel == "minimal" ? "low"
+  : reasoningLevel == "enabled" || reasoningLevel == "medium" || reasoningLevel == "xhigh" ? "high"
+  : reasoningLevel == "ultra" ? "max"
+  : reasoningLevel`
+
 export const catalogOptionRules = [
+  {
+    modelMatch: DEEPSEEK_CHAT_MODEL,
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: DEEPSEEK_OPENAI_ENDPOINT,
+    optionSpecs: {
+      reasoningLevel: {
+        map: `${DEEPSEEK_OFF}
+          ? {"thinking": {"type": "disabled"}}
+          : {"thinking": {"type": "enabled"}, "reasoning_effort": (${DEEPSEEK_EFFORT})}`,
+      },
+    },
+  },
+  {
+    modelMatch: DEEPSEEK_CHAT_MODEL,
+    apiTypeMatch: 'openai-responses',
+    baseUrlMatch: DEEPSEEK_OPENAI_ENDPOINT,
+    optionSpecs: {
+      reasoningLevel: { map: `{"reasoning": {"effort": ${DEEPSEEK_OFF} ? "none" : (${DEEPSEEK_EFFORT})}}` },
+    },
+  },
+  {
+    modelMatch: DEEPSEEK_CHAT_MODEL,
+    apiTypeMatch: 'anthropic-messages',
+    baseUrlMatch: 'https://api\\.deepseek\\.com/anthropic/?',
+    optionSpecs: {
+      reasoningLevel: {
+        map: `${DEEPSEEK_OFF}
+          ? {"thinking": {"type": "disabled"}}
+          : {"thinking": {"type": "enabled"}, "output_config": {"effort": (${DEEPSEEK_EFFORT})}}`,
+      },
+    },
+  },
   {
     modelMatch: QWENCLOUD_MAX_SNAPSHOT_MODEL,
     apiTypeMatch: 'openai-completions',

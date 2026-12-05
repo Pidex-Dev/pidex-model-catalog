@@ -1,5 +1,15 @@
-import type { ProviderOverlay } from '../../schema/catalog'
+import type { ModelFactsPatch, ProviderOverlay } from '../../schema/catalog'
 import { DEEPSEEK_OFF_PEAK_CN } from '../../schedules/templates'
+
+const DEEPSEEK_REASONING = {
+  reasoning_options: [
+    { type: 'toggle', default: 'enabled' },
+    { type: 'effort', values: ['low', 'high', 'max'], default: 'high' },
+  ],
+  option_specs: { reasoningLevel: { values: ['high', 'low', 'max', 'disabled'] } },
+  // The Responses adapter otherwise sends effort "none" when no level was selected.
+  thinking_level_map: { high: 'high', low: 'low', max: 'max', medium: null, minimal: null, off: null },
+} satisfies ModelFactsPatch
 
 /**
  * DeepSeek official pricing & thinking modes.
@@ -21,10 +31,7 @@ export const deepseekOverlay: ProviderOverlay = {
   },
   models: {
     'deepseek-flash': {
-      reasoning_options: [
-        { type: 'toggle' },
-        { type: 'effort', values: ['low', 'high', 'max'], default: 'high' },
-      ],
+      ...DEEPSEEK_REASONING,
       busyPricing: {
         input: 2,
         output: 8,
@@ -33,11 +40,7 @@ export const deepseekOverlay: ProviderOverlay = {
       },
     },
     'deepseek-v4-pro': {
-      thinking_level_map: { high: 'high', low: 'low', max: 'max', medium: null, minimal: null },
-      reasoning_options: [
-        { type: 'toggle' },
-        { type: 'effort', values: ['low', 'high', 'max'], default: 'high' },
-      ],
+      ...DEEPSEEK_REASONING,
       busyPricing: {
         input: 9,
         output: 27,
