@@ -2,6 +2,19 @@ import type { ModelFactsPatch, ProviderOverlay } from '../../schema/catalog'
 import { withFlatPricing, withHalfPriceIdle } from '../../schedules/helpers'
 import { FLAT_CNY, QIANWEN_OFF_PEAK_CN } from '../../schedules/templates'
 
+export const QWEN4_MAX_REASONING_LEVELS = ['high', 'low', 'xhigh', 'none']
+
+export const qwen4MaxReasoning = {
+  reasoning: true,
+  reasoning_options: [
+    { type: 'toggle', default: 'enabled' },
+    { type: 'effort', values: ['low', 'high', 'xhigh'], default: 'high' },
+  ],
+  option_specs: { reasoningLevel: { values: QWEN4_MAX_REASONING_LEVELS } },
+  // Let Responses use the provider default when no effort was selected.
+  thinking_level_map: { off: null },
+} satisfies ModelFactsPatch
+
 const ZERO_CASH_COST = {
   input: 0,
   output: 0,
@@ -45,11 +58,7 @@ export const qianwenCnOverlay: ProviderOverlay = {
   models: {
     'qwen4-max': {
       canonical_model_id: 'alibaba/qwen4-max',
-      reasoning: true,
-      reasoning_options: [
-        { type: 'toggle' },
-        { type: 'effort', values: ['low', 'high', 'xhigh'], default: 'high' },
-      ],
+      ...qwen4MaxReasoning,
       pricing: withFlatPricing(FLAT_CNY, {
         input: 10,
         output: 30,
@@ -334,11 +343,7 @@ export const qwenTokenPlanCnOverlay: ProviderOverlay = {
     }),
     'qwen4-max': tokenPlanCnModel({
       canonical_model_id: 'alibaba/qwen4-max',
-      reasoning: true,
-      reasoning_options: [
-        { type: 'toggle' },
-        { type: 'effort', values: ['low', 'high', 'xhigh'], default: 'high' },
-      ],
+      ...qwen4MaxReasoning,
     }),
     'qwen4-max-preview': tokenPlanCnModel({
       canonical_model_id: 'alibaba/qwen4-max',
