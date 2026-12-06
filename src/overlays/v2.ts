@@ -4,6 +4,7 @@ import type { ProviderOverlay } from '../schema/catalog'
 import type { ModelsDocumentV2, PricingPromotion, V2Api } from '../schema/catalog-v2'
 import { minimaxM3OptionSpecs } from './providers/minimax'
 import { opencodeGoOverlay, opencodeOverlay } from './providers/opencode'
+import { QWEN4_MAX_REASONING_LEVELS } from './providers/qianwen'
 import {
   qwenTokenPlanOverlay,
   QWENCLOUD_KIMI_K31_REASONING_LEVELS,
@@ -90,7 +91,52 @@ const DEEPSEEK_EFFORT = `reasoningLevel == "minimal" ? "low"
   : reasoningLevel == "ultra" ? "max"
   : reasoningLevel`
 
+const QWEN4_MAX_HOST = `(?:${QWENCLOUD_PAYGO_HOST}|https://(?:token-plan\\.)?maas\\.qianwenaiapi\\.com|https://token-plan\\.maas\\.qwencloudapi\\.com)`
+const QWEN4_MAX_OPENAI_ENDPOINT = `${QWEN4_MAX_HOST}/compatible-mode/v1/?`
+const QWEN4_MAX_OFF = 'reasoningLevel == "none" || reasoningLevel == "disabled" || reasoningLevel == "off"'
+const QWEN4_MAX_EFFORT = `reasoningLevel == "enabled" || reasoningLevel == "medium" ? "high"
+  : reasoningLevel == "max" ? "xhigh"
+  : reasoningLevel`
+const QWEN4_MAX_OPENAI_EFFORT = `${QWEN4_MAX_OFF} ? "none"
+  : reasoningLevel == "minimal" ? "low"
+  : (${QWEN4_MAX_EFFORT})`
+
 export const catalogOptionRules = [
+  {
+    modelMatch: 'qwen4-max',
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: QWEN4_MAX_OPENAI_ENDPOINT,
+    optionSpecs: {
+      reasoningLevel: {
+        values: QWEN4_MAX_REASONING_LEVELS,
+        map: `{"reasoning_effort": (${QWEN4_MAX_OPENAI_EFFORT})}`,
+      },
+    },
+  },
+  {
+    modelMatch: 'qwen4-max',
+    apiTypeMatch: 'openai-responses',
+    baseUrlMatch: QWEN4_MAX_OPENAI_ENDPOINT,
+    optionSpecs: {
+      reasoningLevel: {
+        values: QWEN4_MAX_REASONING_LEVELS,
+        map: `{"reasoning": {"effort": (${QWEN4_MAX_OPENAI_EFFORT})}}`,
+      },
+    },
+  },
+  {
+    modelMatch: 'qwen4-max',
+    apiTypeMatch: 'anthropic-messages',
+    baseUrlMatch: `${QWEN4_MAX_HOST}/apps/anthropic/?`,
+    optionSpecs: {
+      reasoningLevel: {
+        values: QWEN4_MAX_REASONING_LEVELS,
+        map: `${QWEN4_MAX_OFF}
+          ? {"thinking": {"type": "disabled"}}
+          : {"output_config": {"effort": (${QWEN4_MAX_EFFORT})}}`,
+      },
+    },
+  },
   {
     modelMatch: DEEPSEEK_CHAT_MODEL,
     apiTypeMatch: 'openai-completions',

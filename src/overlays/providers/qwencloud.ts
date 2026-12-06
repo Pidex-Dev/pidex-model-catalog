@@ -2,6 +2,7 @@ import type { ModelFactsPatch, ProviderOverlay } from '../../schema/catalog'
 import type { PricingPriceTier, UnitPrices } from '../../schema/pricing'
 import { withFlatPricing, withHalfPriceIdle } from '../../schedules/helpers'
 import { FLAT_USD, QIANWEN_OFF_PEAK_USD } from '../../schedules/templates'
+import { qwen4MaxReasoning } from './qianwen'
 
 const ZERO_CASH_COST = {
   input: 0,
@@ -88,6 +89,7 @@ const INTERLEAVED_REASONING = { field: 'reasoning_content' } as const
 const BASE_FACTS: Readonly<Record<string, Omit<ModelFactsPatch, 'pricing' | 'cost'>>> = {
   'qwen4-max': {
     canonical_model_id: 'alibaba/qwen4-max',
+    ...qwen4MaxReasoning,
   },
   'qwen3.8-max': {
     canonical_model_id: 'alibaba/qwen3.8-max',
@@ -836,7 +838,7 @@ export const qwenTokenPlanOverlay: ProviderOverlay = {
   },
   models: {
     auto: tokenPlanModel({ name: 'Auto' }),
-    'qwen4-max': tokenPlanModel({ canonical_model_id: 'alibaba/qwen4-max' }),
+    'qwen4-max': tokenPlanModel({ canonical_model_id: 'alibaba/qwen4-max', ...qwen4MaxReasoning }),
     'qwen4-max-preview': tokenPlanModel({
       canonical_model_id: 'alibaba/qwen4-max',
       name: 'Qwen4 Max Preview',

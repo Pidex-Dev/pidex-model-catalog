@@ -323,7 +323,7 @@ describe('pidex-model-catalog', () => {
     ])
     expect(qianwenCn?.models['qwen4-max']?.reasoning).toBe(true)
     expect(qianwenCn?.models['qwen4-max']?.reasoning_options).toEqual([
-      { type: 'toggle' },
+      { type: 'toggle', default: 'enabled' },
       { type: 'effort', values: ['low', 'high', 'xhigh'], default: 'high' },
     ])
     expect(qianwenCn?.models['qwen3.7-text-embedding-flash']?.type).toBe('embedding')
@@ -343,7 +343,7 @@ describe('pidex-model-catalog', () => {
     })
     expect(tokenPlanCn?.models['qwen4-max']?.reasoning).toBe(true)
     expect(tokenPlanCn?.models['qwen4-max']?.reasoning_options).toEqual([
-      { type: 'toggle' },
+      { type: 'toggle', default: 'enabled' },
       { type: 'effort', values: ['low', 'high', 'xhigh'], default: 'high' },
     ])
     expect(tokenPlanCn?.models['qwen4-max-preview']?.reasoning_options).toBeUndefined()
@@ -693,14 +693,14 @@ test('v2 isolates routes, preserves retired reference prices, and pairs speed in
   expect(
     knowledge.models['alibaba/qwen4-max']?.providers['qianwen-cn']?.overrides?.reasoning_options,
   ).toEqual([
-    { type: 'toggle' },
+    { type: 'toggle', default: 'enabled' },
     { type: 'effort', values: ['low', 'high', 'xhigh'], default: 'high' },
   ])
   expect(
     knowledge.models['alibaba/qwen4-max']?.providers['qwen-token-plan-cn']?.overrides
       ?.reasoning_options,
   ).toEqual([
-    { type: 'toggle' },
+    { type: 'toggle', default: 'enabled' },
     { type: 'effort', values: ['low', 'high', 'xhigh'], default: 'high' },
   ])
   expect(
@@ -852,6 +852,19 @@ test('QwenCloud 6 regions and Singapore Token Plan build with regional pricing, 
     ['qwencloud-hongkong', 'QwenCloud (Hong Kong)', 'cn-hongkong'],
     ['qwencloud-tokyo', 'QwenCloud (Tokyo)', 'ap-northeast-1'],
   ] as const
+
+  const qwen4Max = knowledge.models['alibaba/qwen4-max']
+  const qwen4Providers = [
+    'qianwen-cn',
+    'qwen-token-plan-cn',
+    'qwen-token-plan',
+    ...expectedRegions.map(([providerId]) => providerId),
+  ]
+  for (const providerId of qwen4Providers) {
+    expect(qwen4Max?.providers[providerId]?.overrides?.option_specs?.reasoningLevel?.values).toEqual([
+      'high', 'low', 'xhigh', 'none',
+    ])
+  }
 
   for (const [providerId, name, regionCode] of expectedRegions) {
     const provider = catalog.providers[providerId]!
