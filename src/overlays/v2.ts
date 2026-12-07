@@ -73,6 +73,7 @@ const CHAT_REASONING_OPTION = {
 }
 const RESPONSES_AND_CHAT = ['openai-responses', 'openai-completions'] as const
 
+const QIANWEN_PAYGO_OPENAI_ENDPOINT = 'https://maas\\.qianwenaiapi\\.com/compatible-mode/v1/?'
 const QWENCLOUD_PAYGO_HOST =
   'https://(?:(?:ap-southeast-1|cn-beijing|eu-central-1|cn-hongkong|ap-northeast-1|us-east-1)\\.)?maas\\.qwencloudapi\\.com'
 const QWENCLOUD_KIMI_K31_MODEL = 'kimi-k3\\.1-pro'
@@ -260,9 +261,32 @@ export const catalogOptionRules = [
     optionSpecs: CHAT_REASONING_OPTION,
   },
   {
+    modelMatch: 'kimi/kimi-k3\\.1-pro(?:-highspeed)?',
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: QIANWEN_PAYGO_OPENAI_ENDPOINT,
+    optionSpecs: {
+      reasoningLevel: {
+        values: ['max'],
+        map: 'reasoningLevel == "max" ? {"reasoning_effort": "max"} : {}',
+      },
+    },
+  },
+  {
+    modelMatch: 'ZHIPU/GLM-5\\.3',
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: QIANWEN_PAYGO_OPENAI_ENDPOINT,
+    optionSpecs: {
+      reasoningLevel: {
+        values: ['max', 'low', 'high'],
+        map: `reasoningLevel == "low" || reasoningLevel == "high" || reasoningLevel == "max"
+          ? {"reasoning_effort": reasoningLevel} : {}`,
+      },
+    },
+  },
+  {
     modelMatch: 'kimi-k3\\.1-pro-prime',
     apiTypeMatch: 'openai-responses',
-    baseUrlMatch: 'https://maas\\.qianwenaiapi\\.com/compatible-mode/v1/?',
+    baseUrlMatch: QIANWEN_PAYGO_OPENAI_ENDPOINT,
     optionSpecs: {
       reasoningLevel: {
         values: ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'],

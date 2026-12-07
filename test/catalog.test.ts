@@ -112,6 +112,33 @@ describe('pidex-model-catalog', () => {
     }
   })
 
+  test('scopes third-party Qianwen reasoning levels to pay-as-you-go Chat Completions', () => {
+    const baseUrl = 'https://maas.qianwenaiapi.com/compatible-mode/v1'
+    const cases = [
+      ['kimi/kimi-k3.1-pro', ['max']],
+      ['kimi/kimi-k3.1-pro-highspeed', ['max']],
+      ['ZHIPU/GLM-5.3', ['max', 'low', 'high']],
+    ] as const
+    for (const [model, levels] of cases) {
+      const rules = catalogOptionRules.filter((rule) =>
+        new RegExp('^(?:' + rule.modelMatch + ')$').test(model),
+      )
+      expect(rules).toHaveLength(1)
+      const rule = rules[0]!
+      expect(rule.apiTypeMatch).toBe('openai-completions')
+      const endpoint = new RegExp('^(?:' + rule.baseUrlMatch + ')$')
+      expect(endpoint.test(baseUrl)).toBe(true)
+      expect(endpoint.test('https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1')).toBe(false)
+      const spec = rule.optionSpecs.reasoningLevel
+      expect(spec.values).toEqual([...levels])
+      const map = compileModelOptionMap(spec.map, 'reasoningLevel')
+      for (const level of levels) expect(map.evaluate(level)).toEqual({ reasoning_effort: level })
+      for (const level of ['none', 'disabled', 'medium', 'xhigh']) {
+        expect(map.evaluate(level)).toEqual({})
+      }
+    }
+  })
+
   test('full 3-layer catalog build succeeds, passes validation and keeps market isolation', async () => {
     const doc = await buildCatalog()
     const piUpstream = (await Bun.file('src/upstream/pi-models.json').json()) as Record<
