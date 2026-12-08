@@ -118,6 +118,8 @@ describe('pidex-model-catalog', () => {
       ['kimi/kimi-k3.1-pro', ['max']],
       ['kimi/kimi-k3.1-pro-highspeed', ['max']],
       ['ZHIPU/GLM-5.3', ['max', 'low', 'high']],
+      ['ZHIPU/GLM-5.4', ['max', 'low', 'high']],
+      ['MiniMax/MiniMax-M4', ['max', 'low', 'medium', 'high', 'xhigh']],
     ] as const
     for (const [model, levels] of cases) {
       const rules = catalogOptionRules.filter((rule) =>
@@ -130,12 +132,35 @@ describe('pidex-model-catalog', () => {
       expect(endpoint.test(baseUrl)).toBe(true)
       expect(endpoint.test('https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1')).toBe(false)
       const spec = rule.optionSpecs.reasoningLevel
-      expect(spec.values).toEqual([...levels])
+      expect('values' in spec ? spec.values : undefined).toEqual([...levels])
       const map = compileModelOptionMap(spec.map, 'reasoningLevel')
       for (const level of levels) expect(map.evaluate(level)).toEqual({ reasoning_effort: level })
-      for (const level of ['none', 'disabled', 'medium', 'xhigh']) {
+      for (const level of ['none', 'disabled', 'off', 'minimal', 'ultra']) {
         expect(map.evaluate(level)).toEqual({})
       }
+    }
+  })
+
+  test('scopes Qwen4-35B-A3B Chat effort and aliases to first-party pay-as-you-go endpoints', () => {
+    const rules = catalogOptionRules.filter((rule) => rule.modelMatch === 'qwen4-35b-a3b')
+    expect(rules).toHaveLength(1)
+    const rule = rules[0]!
+    expect(rule.apiTypeMatch).toBe('openai-completions')
+    const endpoint = new RegExp('^(?:' + rule.baseUrlMatch + ')$')
+    for (const host of ['maas.qianwenaiapi.com', 'cn-beijing.maas.qwencloudapi.com', 'maas.qwencloudapi.com']) {
+      expect(endpoint.test(`https://${host}/compatible-mode/v1`)).toBe(true)
+    }
+    for (const host of ['token-plan.maas.qianwenaiapi.com', 'token-plan.maas.qwencloudapi.com', 'relay.example']) {
+      expect(endpoint.test(`https://${host}/compatible-mode/v1`)).toBe(false)
+    }
+    const spec = rule.optionSpecs.reasoningLevel
+    expect('values' in spec ? spec.values : undefined).toEqual(['high', 'low', 'xhigh', 'none'])
+    const map = compileModelOptionMap(spec.map, 'reasoningLevel')
+    for (const [level, effort] of Object.entries({
+      high: 'high', low: 'low', xhigh: 'xhigh', none: 'none',
+      minimal: 'low', medium: 'high', max: 'xhigh', off: 'none',
+    })) {
+      expect(map.evaluate(level)).toEqual({ reasoning_effort: effort })
     }
   })
 

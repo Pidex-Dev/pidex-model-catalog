@@ -76,6 +76,8 @@ const RESPONSES_AND_CHAT = ['openai-responses', 'openai-completions'] as const
 const QIANWEN_PAYGO_OPENAI_ENDPOINT = 'https://maas\\.qianwenaiapi\\.com/compatible-mode/v1/?'
 const QWENCLOUD_PAYGO_HOST =
   'https://(?:(?:ap-southeast-1|cn-beijing|eu-central-1|cn-hongkong|ap-northeast-1|us-east-1)\\.)?maas\\.qwencloudapi\\.com'
+const QWEN_PAYGO_OPENAI_ENDPOINT =
+  `(?:${QIANWEN_PAYGO_OPENAI_ENDPOINT}|${QWENCLOUD_PAYGO_HOST}/compatible-mode/v1/?)`
 const QWENCLOUD_KIMI_K31_MODEL = 'kimi-k3\\.1-pro'
 
 const QWENCLOUD_MAX_SNAPSHOT_MODEL = 'qwen3\\.8-max-0902'
@@ -101,18 +103,25 @@ const QWEN4_MAX_EFFORT = `reasoningLevel == "enabled" || reasoningLevel == "medi
 const QWEN4_MAX_OPENAI_EFFORT = `${QWEN4_MAX_OFF} ? "none"
   : reasoningLevel == "minimal" ? "low"
   : (${QWEN4_MAX_EFFORT})`
+const QWEN4_CHAT_REASONING_OPTION = {
+  reasoningLevel: {
+    values: QWEN4_MAX_REASONING_LEVELS,
+    map: `{"reasoning_effort": (${QWEN4_MAX_OPENAI_EFFORT})}`,
+  },
+}
 
 export const catalogOptionRules = [
   {
     modelMatch: 'qwen4-max',
     apiTypeMatch: 'openai-completions',
     baseUrlMatch: QWEN4_MAX_OPENAI_ENDPOINT,
-    optionSpecs: {
-      reasoningLevel: {
-        values: QWEN4_MAX_REASONING_LEVELS,
-        map: `{"reasoning_effort": (${QWEN4_MAX_OPENAI_EFFORT})}`,
-      },
-    },
+    optionSpecs: QWEN4_CHAT_REASONING_OPTION,
+  },
+  {
+    modelMatch: 'qwen4-35b-a3b',
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: QWEN_PAYGO_OPENAI_ENDPOINT,
+    optionSpecs: QWEN4_CHAT_REASONING_OPTION,
   },
   {
     modelMatch: 'qwen4-max',
@@ -272,13 +281,26 @@ export const catalogOptionRules = [
     },
   },
   {
-    modelMatch: 'ZHIPU/GLM-5\\.3',
+    modelMatch: 'ZHIPU/GLM-5\\.[34]',
     apiTypeMatch: 'openai-completions',
     baseUrlMatch: QIANWEN_PAYGO_OPENAI_ENDPOINT,
     optionSpecs: {
       reasoningLevel: {
         values: ['max', 'low', 'high'],
         map: `reasoningLevel == "low" || reasoningLevel == "high" || reasoningLevel == "max"
+          ? {"reasoning_effort": reasoningLevel} : {}`,
+      },
+    },
+  },
+  {
+    modelMatch: 'MiniMax/MiniMax-M4',
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: QIANWEN_PAYGO_OPENAI_ENDPOINT,
+    optionSpecs: {
+      reasoningLevel: {
+        values: ['max', 'low', 'medium', 'high', 'xhigh'],
+        map: `reasoningLevel == "low" || reasoningLevel == "medium" || reasoningLevel == "high"
+          || reasoningLevel == "xhigh" || reasoningLevel == "max"
           ? {"reasoning_effort": reasoningLevel} : {}`,
       },
     },
