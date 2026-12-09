@@ -112,6 +112,26 @@ describe('pidex-model-catalog', () => {
     }
   })
 
+  test('scopes Amazon Ergo reasoning levels to OpenCode pay-as-you-go Chat Completions', () => {
+    const model = 'amazon-ergo-1.0'
+    const rules = catalogOptionRules.filter((rule) => new RegExp('^(?:' + rule.modelMatch + ')$').test(model))
+    expect(rules).toHaveLength(1)
+    const rule = rules[0]!
+    expect(rule.apiTypeMatch).toBe('openai-completions')
+    const endpoint = new RegExp('^(?:' + rule.baseUrlMatch + ')$')
+    expect(endpoint.test('https://opencode.ai/inference/openai/v1')).toBe(true)
+    expect(endpoint.test('https://opencode.ai/inference/go/openai/v1')).toBe(false)
+    expect(endpoint.test('https://relay.example/v1')).toBe(false)
+    const spec = rule.optionSpecs.reasoningLevel
+    const levels = ['medium', 'low', 'high', 'xhigh', 'max']
+    expect('values' in spec ? spec.values : undefined).toEqual(levels)
+    const map = compileModelOptionMap(spec.map, 'reasoningLevel')
+    for (const level of levels) expect(map.evaluate(level)).toEqual({ reasoning_effort: level })
+    for (const level of ['none', 'disabled', 'enabled', 'off', 'minimal']) {
+      expect(map.evaluate(level)).toEqual({})
+    }
+  })
+
   test('scopes third-party Qianwen reasoning levels to pay-as-you-go Chat Completions', () => {
     const baseUrl = 'https://maas.qianwenaiapi.com/compatible-mode/v1'
     const cases = [
