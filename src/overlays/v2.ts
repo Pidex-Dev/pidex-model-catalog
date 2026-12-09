@@ -196,6 +196,19 @@ export const catalogOptionRules = [
     },
   },
   {
+    modelMatch: 'amazon-ergo-1\\.0',
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: 'https://opencode\\.ai/inference/openai/v1/?',
+    optionSpecs: {
+      reasoningLevel: {
+        values: ['medium', 'low', 'high', 'xhigh', 'max'],
+        map: `reasoningLevel == "low" || reasoningLevel == "medium" || reasoningLevel == "high"
+          || reasoningLevel == "xhigh" || reasoningLevel == "max"
+          ? {"reasoning_effort": reasoningLevel} : {}`,
+      },
+    },
+  },
+  {
     modelMatch: 'hy4',
     apiTypeMatch: 'openai-completions',
     baseUrlMatch: 'https://opencode\\.ai/inference/go/openai/v1/?',
