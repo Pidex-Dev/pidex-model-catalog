@@ -110,6 +110,7 @@ const BASE_FACTS: Readonly<Record<string, Omit<ModelFactsPatch, 'pricing' | 'cos
     canonical_model_id: 'alibaba/qwen3.8-omni-flash',
     interleaved: INTERLEAVED_REASONING,
     reasoning_options: [{ type: 'effort', values: ['none', 'low', 'medium', 'xhigh'] }],
+    thinking_level_map: { off: null },
   },
   'qwen3.8-2.4t-a95b': {
     canonical_model_id: 'alibaba/qwen3.8-2.4t-a95b',

@@ -112,6 +112,33 @@ describe('pidex-model-catalog', () => {
     }
   })
 
+  test('maps Qwen3.8 Omni Flash effort separately for Alibaba and OpenCode pay-as-you-go', () => {
+    const model = 'qwen3.8-omni-flash'
+    const qianwen = 'https://maas.qianwenaiapi.com/compatible-mode/v1'
+    const qwenCloud = 'https://cn-beijing.maas.qwencloudapi.com/compatible-mode/v1'
+    const opencode = 'https://opencode.ai/inference/openai/v1'
+    const rules = catalogOptionRules.filter((rule) => new RegExp('^(?:' + rule.modelMatch + ')$').test(model))
+    const spec = (api: string, base: string) => rules.find((rule) =>
+      rule.apiTypeMatch === api && new RegExp('^(?:' + rule.baseUrlMatch + ')$').test(base),
+    )?.optionSpecs.reasoningLevel
+    expect(rules).toHaveLength(3)
+    for (const [api, base, level, expected] of [
+      ['openai-completions', qianwen, 'max', { reasoning_effort: 'xhigh' }],
+      ['openai-completions', qwenCloud, 'disabled', { reasoning_effort: 'none' }],
+      ['openai-responses', qwenCloud, 'minimal', { reasoning: { effort: 'low' } }],
+      ['openai-responses', qianwen, 'medium', { reasoning: { effort: 'medium' } }],
+      ['openai-completions', opencode, 'off', { reasoning_effort: 'none' }],
+      ['openai-completions', opencode, 'max', {}],
+    ] as const) {
+      const option = spec(api, base)!
+      expect('values' in option ? option.values : undefined).toEqual(['xhigh', 'low', 'medium', 'none'])
+      expect(compileModelOptionMap(option.map, 'reasoningLevel').evaluate(level)).toEqual(expected)
+    }
+    expect(spec('openai-responses', opencode)).toBeUndefined()
+    expect(spec('openai-completions', 'https://opencode.ai/inference/go/openai/v1')).toBeUndefined()
+    expect(spec('openai-completions', 'https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1')).toBeUndefined()
+  })
+
   test('scopes Amazon Ergo reasoning levels to OpenCode pay-as-you-go Chat Completions', () => {
     const model = 'amazon-ergo-1.0'
     const rules = catalogOptionRules.filter((rule) => new RegExp('^(?:' + rule.modelMatch + ')$').test(model))
@@ -924,6 +951,10 @@ test('QwenCloud 6 regions and Singapore Token Plan build with regional pricing, 
     ['qwencloud-hongkong', 'QwenCloud (Hong Kong)', 'cn-hongkong'],
     ['qwencloud-tokyo', 'QwenCloud (Tokyo)', 'ap-northeast-1'],
   ] as const
+
+  for (const providerId of ['qianwen-cn', ...expectedRegions.map(([id]) => id)]) {
+    expect(catalog.providers[providerId]?.models['qwen3.8-omni-flash']?.thinkingLevelMap).toEqual({ off: null })
+  }
 
   const qwen4Max = knowledge.models['alibaba/qwen4-max']
   const qwen4Providers = [
