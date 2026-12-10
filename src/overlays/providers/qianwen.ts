@@ -160,6 +160,8 @@ export const qianwenCnOverlay: ProviderOverlay = {
       canonical_model_id: 'alibaba/qwen3.8-omni-flash',
       interleaved: { field: 'reasoning_content' },
       reasoning_options: [{ type: 'effort', values: ['none', 'low', 'medium', 'xhigh'] }],
+      // Keep the server's Responses default when no effort was selected.
+      thinking_level_map: { off: null },
       pricing: withFlatPricing(FLAT_CNY, {
         input: 0.8,
         output: 2.7,

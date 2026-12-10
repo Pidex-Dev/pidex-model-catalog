@@ -81,7 +81,9 @@ const QWEN_PAYGO_OPENAI_ENDPOINT =
 const QWENCLOUD_KIMI_K31_MODEL = 'kimi-k3\\.1-pro'
 
 const QWENCLOUD_MAX_SNAPSHOT_MODEL = 'qwen3\\.8-max-0902'
-const QWENCLOUD_MAX_SNAPSHOT_EFFORT = `reasoningLevel == "disabled" || reasoningLevel == "off" ? "none"
+const QWEN38_OMNI_MODEL = 'qwen3\\.8-omni-flash'
+const QWEN38_OMNI_LEVELS = ['xhigh', 'low', 'medium', 'none']
+const QWEN38_EFFORT = `reasoningLevel == "disabled" || reasoningLevel == "off" ? "none"
   : reasoningLevel == "minimal" ? "low"
   : reasoningLevel == "enabled" || reasoningLevel == "high" || reasoningLevel == "max" ? "xhigh"
   : reasoningLevel`
@@ -184,7 +186,7 @@ export const catalogOptionRules = [
     apiTypeMatch: 'openai-completions',
     baseUrlMatch: `${QWENCLOUD_PAYGO_HOST}/compatible-mode/v1/?`,
     optionSpecs: {
-      reasoningLevel: { map: `{"reasoning_effort": (${QWENCLOUD_MAX_SNAPSHOT_EFFORT})}` },
+      reasoningLevel: { map: `{"reasoning_effort": (${QWEN38_EFFORT})}` },
     },
   },
   {
@@ -192,7 +194,43 @@ export const catalogOptionRules = [
     apiTypeMatch: 'openai-responses',
     baseUrlMatch: `${QWENCLOUD_PAYGO_HOST}/compatible-mode/v1/?`,
     optionSpecs: {
-      reasoningLevel: { map: `{"reasoning": {"effort": (${QWENCLOUD_MAX_SNAPSHOT_EFFORT})}}` },
+      reasoningLevel: { map: `{"reasoning": {"effort": (${QWEN38_EFFORT})}}` },
+    },
+  },
+  {
+    modelMatch: QWEN38_OMNI_MODEL,
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: QWEN_PAYGO_OPENAI_ENDPOINT,
+    optionSpecs: {
+      reasoningLevel: {
+        values: QWEN38_OMNI_LEVELS,
+        map: `{"reasoning_effort": (${QWEN38_EFFORT})}`,
+      },
+    },
+  },
+  {
+    modelMatch: QWEN38_OMNI_MODEL,
+    apiTypeMatch: 'openai-responses',
+    baseUrlMatch: QWEN_PAYGO_OPENAI_ENDPOINT,
+    optionSpecs: {
+      reasoningLevel: {
+        values: QWEN38_OMNI_LEVELS,
+        map: `{"reasoning": {"effort": (${QWEN38_EFFORT})}}`,
+      },
+    },
+  },
+  {
+    modelMatch: QWEN38_OMNI_MODEL,
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: 'https://opencode\\.ai/inference/openai/v1/?',
+    optionSpecs: {
+      reasoningLevel: {
+        values: QWEN38_OMNI_LEVELS,
+        map: `reasoningLevel == "none" || reasoningLevel == "off" || reasoningLevel == "disabled"
+          ? {"reasoning_effort": "none"}
+          : reasoningLevel == "low" || reasoningLevel == "medium" || reasoningLevel == "xhigh"
+            ? {"reasoning_effort": reasoningLevel} : {}`,
+      },
     },
   },
   {
