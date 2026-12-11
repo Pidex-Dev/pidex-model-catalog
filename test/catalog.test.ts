@@ -159,6 +159,22 @@ describe('pidex-model-catalog', () => {
     }
   })
 
+  test('scopes the five Step 5 efforts to the OpenCode Go Chat route', () => {
+    const rule = catalogOptionRules.find((candidate) => candidate.modelMatch === 'step-5')!
+    expect(rule.apiTypeMatch).toBe('openai-completions')
+    const modelMatch = new RegExp('^(?:' + rule.modelMatch + ')$')
+    expect(modelMatch.test('step-5-preview')).toBe(false)
+    const endpoint = new RegExp('^(?:' + rule.baseUrlMatch + ')$')
+    expect(endpoint.test('https://opencode.ai/inference/go/openai/v1')).toBe(true)
+    expect(endpoint.test('https://opencode.ai/inference/openai/v1')).toBe(false)
+    const spec = rule.optionSpecs.reasoningLevel
+    const levels = ['low', 'medium', 'high', 'xhigh', 'max']
+    expect('values' in spec ? spec.values : undefined).toEqual(levels)
+    const map = compileModelOptionMap(spec.map, 'reasoningLevel')
+    for (const level of levels) expect(map.evaluate(level)).toEqual({ reasoning_effort: level })
+    for (const level of ['none', 'off', 'disabled', 'enabled']) expect(map.evaluate(level)).toEqual({})
+  })
+
   test('scopes third-party Qianwen reasoning levels to pay-as-you-go Chat Completions', () => {
     const baseUrl = 'https://maas.qianwenaiapi.com/compatible-mode/v1'
     const cases = [
