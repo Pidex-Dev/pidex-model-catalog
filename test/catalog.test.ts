@@ -169,10 +169,40 @@ describe('pidex-model-catalog', () => {
     expect(endpoint.test('https://opencode.ai/inference/openai/v1')).toBe(false)
     const spec = rule.optionSpecs.reasoningLevel
     const levels = ['low', 'medium', 'high', 'xhigh', 'max']
-    expect('values' in spec ? spec.values : undefined).toEqual(levels)
+    expect('values' in spec ? spec.values : undefined).toEqual(['default', ...levels])
     const map = compileModelOptionMap(spec.map, 'reasoningLevel')
     for (const level of levels) expect(map.evaluate(level)).toEqual({ reasoning_effort: level })
-    for (const level of ['none', 'off', 'disabled', 'enabled']) expect(map.evaluate(level)).toEqual({})
+    for (const level of ['default', 'none', 'off', 'disabled', 'enabled']) expect(map.evaluate(level)).toEqual({})
+  })
+
+  test('maps new Go Chat efforts and the Qianwen Ling thinking switch', () => {
+    const go = 'https://opencode.ai/inference/go/openai/v1'
+    const qianwen = 'https://maas.qianwenaiapi.com/compatible-mode/v1'
+    const cases = [
+      ['glm-5.4', go, ['low', 'high', 'max'], 'default', {}],
+      ['glm-5.4', go, ['low', 'high', 'max'], 'max', { reasoning_effort: 'max' }],
+      ['minimax-m4', go, ['max', 'low', 'medium', 'high', 'xhigh'], 'xhigh', { reasoning_effort: 'xhigh' }],
+      ['antdigital/ling-3.2-air', qianwen, ['enabled', 'disabled'], 'enabled', { enable_thinking: true }],
+      ['antdigital/ling-3.2-air', qianwen, ['enabled', 'disabled'], 'off', { enable_thinking: false }],
+      ['antdigital/ling-3.2-air', qianwen, ['enabled', 'disabled'], 'high', {}],
+    ] as const
+    for (const [model, url, levels, level, expected] of cases) {
+      const rules = catalogOptionRules.filter((rule) =>
+        rule.apiTypeMatch === 'openai-completions'
+        && new RegExp('^(?:' + rule.modelMatch + ')$').test(model)
+        && new RegExp('^(?:' + rule.baseUrlMatch + ')$').test(url),
+      )
+      expect(rules).toHaveLength(1)
+      const rule = rules[0]!
+      expect(rule.apiTypeMatch).toBe('openai-completions')
+      const endpoint = new RegExp('^(?:' + rule.baseUrlMatch + ')$')
+      expect(endpoint.test(url)).toBe(true)
+      expect(endpoint.test('https://opencode.ai/inference/openai/v1')).toBe(false)
+      expect(endpoint.test('https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1')).toBe(false)
+      const spec = rule.optionSpecs.reasoningLevel
+      expect('values' in spec ? spec.values : undefined).toEqual([...levels])
+      expect(compileModelOptionMap(spec.map, 'reasoningLevel').evaluate(level)).toEqual(expected)
+    }
   })
 
   test('scopes third-party Qianwen reasoning levels to pay-as-you-go Chat Completions', () => {

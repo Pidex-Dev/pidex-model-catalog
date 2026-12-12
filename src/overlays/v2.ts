@@ -74,9 +74,12 @@ const CHAT_REASONING_OPTION = {
 const FIVE_LEVEL_CHAT_EFFORT = `reasoningLevel == "low" || reasoningLevel == "medium" || reasoningLevel == "high"
   || reasoningLevel == "xhigh" || reasoningLevel == "max"
   ? {"reasoning_effort": reasoningLevel} : {}`
+const THREE_LEVEL_CHAT_EFFORT = `reasoningLevel == "low" || reasoningLevel == "high" || reasoningLevel == "max"
+  ? {"reasoning_effort": reasoningLevel} : {}`
 const RESPONSES_AND_CHAT = ['openai-responses', 'openai-completions'] as const
 
 const QIANWEN_PAYGO_OPENAI_ENDPOINT = 'https://maas\\.qianwenaiapi\\.com/compatible-mode/v1/?'
+const OPENCODE_GO_OPENAI_ENDPOINT = 'https://opencode\\.ai/inference/go/openai/v1/?'
 const QWENCLOUD_PAYGO_HOST =
   'https://(?:(?:ap-southeast-1|cn-beijing|eu-central-1|cn-hongkong|ap-northeast-1|us-east-1)\\.)?maas\\.qwencloudapi\\.com'
 const QWEN_PAYGO_OPENAI_ENDPOINT =
@@ -250,10 +253,32 @@ export const catalogOptionRules = [
   {
     modelMatch: 'step-5',
     apiTypeMatch: 'openai-completions',
-    baseUrlMatch: 'https://opencode\\.ai/inference/go/openai/v1/?',
+    baseUrlMatch: OPENCODE_GO_OPENAI_ENDPOINT,
     optionSpecs: {
       reasoningLevel: {
-        values: ['low', 'medium', 'high', 'xhigh', 'max'],
+        values: ['default', 'low', 'medium', 'high', 'xhigh', 'max'],
+        map: FIVE_LEVEL_CHAT_EFFORT,
+      },
+    },
+  },
+  {
+    modelMatch: 'glm-5\\.4',
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: OPENCODE_GO_OPENAI_ENDPOINT,
+    optionSpecs: {
+      reasoningLevel: {
+        values: ['low', 'high', 'max'],
+        map: THREE_LEVEL_CHAT_EFFORT,
+      },
+    },
+  },
+  {
+    modelMatch: 'minimax-m4',
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: OPENCODE_GO_OPENAI_ENDPOINT,
+    optionSpecs: {
+      reasoningLevel: {
+        values: ['max', 'low', 'medium', 'high', 'xhigh'],
         map: FIVE_LEVEL_CHAT_EFFORT,
       },
     },
@@ -261,7 +286,7 @@ export const catalogOptionRules = [
   {
     modelMatch: 'hy4',
     apiTypeMatch: 'openai-completions',
-    baseUrlMatch: 'https://opencode\\.ai/inference/go/openai/v1/?',
+    baseUrlMatch: OPENCODE_GO_OPENAI_ENDPOINT,
     optionSpecs: {
       reasoningLevel: {
         map: `{"reasoning_effort": reasoningLevel == "disabled" || reasoningLevel == "off" ? "none"
@@ -350,8 +375,20 @@ export const catalogOptionRules = [
     optionSpecs: {
       reasoningLevel: {
         values: ['max', 'low', 'high'],
-        map: `reasoningLevel == "low" || reasoningLevel == "high" || reasoningLevel == "max"
-          ? {"reasoning_effort": reasoningLevel} : {}`,
+        map: THREE_LEVEL_CHAT_EFFORT,
+      },
+    },
+  },
+  {
+    modelMatch: 'antdigital/ling-3\\.2-air',
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: QIANWEN_PAYGO_OPENAI_ENDPOINT,
+    optionSpecs: {
+      reasoningLevel: {
+        values: ['enabled', 'disabled'],
+        map: `reasoningLevel == "enabled" ? {"enable_thinking": true}
+          : reasoningLevel == "disabled" || reasoningLevel == "off" || reasoningLevel == "none"
+            ? {"enable_thinking": false} : {}`,
       },
     },
   },
