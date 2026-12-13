@@ -3,6 +3,7 @@ import { FLAT_USD } from '../schedules/templates'
 import type { ProviderOverlay } from '../schema/catalog'
 import type { ModelsDocumentV2, PricingPromotion, V2Api } from '../schema/catalog-v2'
 import { minimaxM3OptionSpecs } from './providers/minimax'
+import { GPT_63_ASTRA_DEFAULT_OPTION } from './providers/openai'
 import { opencodeGoOverlay, opencodeOverlay } from './providers/opencode'
 import { QWEN4_MAX_REASONING_LEVELS } from './providers/qianwen'
 import {
@@ -71,9 +72,9 @@ export const canonicalModelNames: Readonly<Record<string, string>> = {
 const CHAT_REASONING_OPTION = {
   reasoningLevel: { map: '{"reasoning_effort": reasoningLevel}' },
 }
-const FIVE_LEVEL_CHAT_EFFORT = `reasoningLevel == "low" || reasoningLevel == "medium" || reasoningLevel == "high"
-  || reasoningLevel == "xhigh" || reasoningLevel == "max"
-  ? {"reasoning_effort": reasoningLevel} : {}`
+const FIVE_LEVEL_EFFORT = `reasoningLevel == "low" || reasoningLevel == "medium" || reasoningLevel == "high"
+  || reasoningLevel == "xhigh" || reasoningLevel == "max"`
+const FIVE_LEVEL_CHAT_EFFORT = `${FIVE_LEVEL_EFFORT} ? {"reasoning_effort": reasoningLevel} : {}`
 const THREE_LEVEL_CHAT_EFFORT = `reasoningLevel == "low" || reasoningLevel == "high" || reasoningLevel == "max"
   ? {"reasoning_effort": reasoningLevel} : {}`
 const RESPONSES_AND_CHAT = ['openai-responses', 'openai-completions'] as const
@@ -340,6 +341,25 @@ export const catalogOptionRules = [
     },
   },
   {
+    modelMatch: 'gpt-6\\.3-astra',
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: 'https://api\\.openai\\.com/v1/?',
+    optionSpecs: {
+      reasoningLevel: { values: GPT_63_ASTRA_DEFAULT_OPTION, map: FIVE_LEVEL_CHAT_EFFORT },
+    },
+  },
+  {
+    modelMatch: 'gpt-6\\.3-astra',
+    apiTypeMatch: 'openai-responses',
+    baseUrlMatch: 'https://(?:api\\.openai\\.com|opencode\\.ai/inference/openai)/v1/?',
+    optionSpecs: {
+      reasoningLevel: {
+        values: GPT_63_ASTRA_DEFAULT_OPTION,
+        map: `${FIVE_LEVEL_EFFORT} ? {"reasoning": {"effort": reasoningLevel}} : {}`,
+      },
+    },
+  },
+  {
     modelMatch: 'gpt-6\\.(?:2-(?:astra|sol)|1-terra)|gpt-6-luna',
     apiTypeMatch: 'openai-completions',
     baseUrlMatch: 'https://api\\.openai\\.com/v1/?',
@@ -522,6 +542,7 @@ export const providerRules: Readonly<
 > = {
   openai: {
     supportedProtocols: {
+      'gpt-6.3-astra': RESPONSES_AND_CHAT,
       'gpt-6.2-astra': RESPONSES_AND_CHAT,
       'gpt-6.2-sol': RESPONSES_AND_CHAT,
       'gpt-6.1-terra': RESPONSES_AND_CHAT,
@@ -559,7 +580,10 @@ export const providerRules: Readonly<
   'moonshotai-cn': MOONSHOT_V2_RULE,
   opencode: {
     endpointAliases: ['https://opencode.ai/inference/v1', 'https://opencode.ai/inference'],
-    supportedProtocols: opencodeProtocolsFor(opencodeOverlay),
+    supportedProtocols: {
+      ...opencodeProtocolsFor(opencodeOverlay),
+      'gpt-6.3-astra': ['openai-responses'],
+    },
   },
   'opencode-go': {
     billingMode: 'subscription',

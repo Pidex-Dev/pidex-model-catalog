@@ -2,6 +2,7 @@ import type { ModelFactsPatch, ProtocolEndpointApi, ProviderOverlay } from '../.
 import type { UnitPrices } from '../../schema/pricing'
 import { withFlatPricing } from '../../schedules/helpers'
 import { FLAT_USD } from '../../schedules/templates'
+import { GPT_63_ASTRA_DEFAULT_OPTION, GPT_63_ASTRA_EFFORTS, GPT_63_ASTRA_TEXT_PRICES } from './openai'
 
 type OpenCodeTextProtocol = Extract<
   ProtocolEndpointApi,
@@ -60,16 +61,15 @@ const goModel = (
  * - https://opencode.ai/inference/v1/models (captured 2026-11-25)
  *
  * Conventions:
- * - Only paid chat models callable from external clients are included (73 models). Free-tier chat
+ * - Only paid chat models callable from external clients are included. Free-tier chat
  *   models (`big-pickle`, `*-free`) are excluded because OpenCode restricts them to its own client
  *   and returns HTTP 403 for external harnesses/API keys; non-chat models (embedding, decision,
  *   image, video, realtime) are also excluded.
  * - Original (list) USD prices are recorded for promotional models (Gemini 4 Carbon/Argon, Gemini
  *   3.6/3.7/3.8 Flash, GLM 5.3, DeepSeek V4.1 Flash, Mistral Large 4) so estimates stay accurate
  *   when temporary discounts end.
- * - Each model declares its native recommended protocol (`pi_api` & `base_url`); OpenCode Console
- *   also translates all four text protocols, declared in `src/overlays/v2.ts` with the native
- *   protocol listed first.
+ * - Each model declares its native recommended protocol (`pi_api` & `base_url`).
+ *   `src/overlays/v2.ts` declares supported protocols with the native protocol first.
  */
 export const opencodeOverlay: ProviderOverlay = {
   providerId: 'opencode',
@@ -520,6 +520,17 @@ export const opencodeOverlay: ProviderOverlay = {
         limit: { context: 1_050_000, input: 922_000, output: 128_000 },
         reasoning_options: [{ type: 'effort', values: ['low', 'medium', 'high', 'xhigh', 'max'] }],
       }),
+    // https://opencode.ai/inference/v1/models
+    'gpt-6.3-astra': paygModel('openai-responses', GPT_63_ASTRA_TEXT_PRICES, {
+      canonical_model_id: 'openai/gpt-6.3-astra',
+      name: 'GPT-6.3 Astra',
+      limit: { context: 1_050_000, input: 922_000, output: 128_000 },
+      modalities: { input: ['text', 'image'], output: ['text'] },
+      tool_call: true,
+      thinking_level_map: { off: null, minimal: null },
+      reasoning_options: [{ type: 'effort', values: GPT_63_ASTRA_EFFORTS }],
+      option_specs: { reasoningLevel: { values: GPT_63_ASTRA_DEFAULT_OPTION } },
+    }),
     'gpt-6.2-astra': paygModel('openai-responses', {
         input: 8,
         output: 40,

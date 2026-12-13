@@ -175,6 +175,43 @@ describe('pidex-model-catalog', () => {
     for (const level of ['default', 'none', 'off', 'disabled', 'enabled']) expect(map.evaluate(level)).toEqual({})
   })
 
+  test('maps Astra fixed efforts only on verified API routes', () => {
+    const direct = 'https://api.openai.com/v1'
+    const consoleApi = 'https://opencode.ai/inference/openai/v1'
+    const match = (pattern: string, value: string) => new RegExp('^(?:' + pattern + ')$').test(value)
+    const spec = (id: string, api: string, endpoint: string) =>
+      catalogOptionRules.find((rule) =>
+        match(rule.modelMatch, id) &&
+        rule.apiTypeMatch === api &&
+        rule.baseUrlMatch !== undefined &&
+        match(rule.baseUrlMatch, endpoint),
+      )?.optionSpecs.reasoningLevel
+
+    const id = 'gpt-6.3-astra'
+    const levels = ['low', 'medium', 'high', 'xhigh', 'max']
+    for (const [api, endpoint] of [
+      ['openai-completions', direct],
+      ['openai-responses', direct],
+      ['openai-responses', consoleApi],
+    ] as const) {
+      const option = spec(id, api, endpoint)!
+      expect('values' in option ? option.values : undefined).toEqual(['default', ...levels])
+      const map = compileModelOptionMap(option.map, 'reasoningLevel')
+      for (const level of levels) {
+        expect(map.evaluate(level)).toEqual(
+          api === 'openai-completions' ? { reasoning_effort: level } : { reasoning: { effort: level } },
+        )
+      }
+      for (const level of ['default', 'none', 'off', 'minimal', 'persistent', 'ultra']) {
+        expect(map.evaluate(level)).toEqual({})
+      }
+    }
+    expect(spec(id, 'openai-completions', consoleApi)).toBeUndefined()
+    expect(spec(id, 'openai-responses', 'https://opencode.ai/inference/go/openai/v1')).toBeUndefined()
+    expect(spec(id, 'openai-codex-responses', 'https://chatgpt.com/backend-api')).toBeUndefined()
+    expect(spec(`${id}-healthcare`, 'openai-responses', direct)).toBeUndefined()
+  })
+
   test('maps new Go Chat efforts and the Qianwen Ling thinking switch', () => {
     const go = 'https://opencode.ai/inference/go/openai/v1'
     const qianwen = 'https://maas.qianwenaiapi.com/compatible-mode/v1'
@@ -1373,7 +1410,7 @@ test('OpenCode pay-as-you-go and OpenCode Go subscription build with native prot
     'https://opencode.ai/inference/v1',
     'https://opencode.ai/inference',
   ])
-  expect(Object.keys(opencode.models)).toHaveLength(73)
+  expect(Object.keys(opencode.models)).toHaveLength(74)
 
   expect(opencodeGo.marketVisible).toBe(true)
   expect(opencodeGo.name).toBe('OpenCode Go')
@@ -1432,7 +1469,8 @@ test('OpenCode pay-as-you-go and OpenCode Go subscription build with native prot
 
   for (const binding of [...Object.values(opencode.models), ...Object.values(opencodeGo.models)]) {
     expect(binding.baseUrl).toBeUndefined()
-    expect(binding.supportedProtocols).toHaveLength(4)
+    const protocolCount = binding.modelRef === 'openai/gpt-6.3-astra' ? 1 : 4
+    expect(binding.supportedProtocols).toHaveLength(protocolCount)
   }
 
   // Original list pricing (not temporary promotional discounts) on PAYG models.
@@ -1548,4 +1586,35 @@ test('keeps new direct models and retired Codex routes scoped to their providers
   }
   expect(legacy.providers.google?.models['gemini-4-neon']?.thinking_level_map?.xhigh).toBe('xhigh')
   expect(legacy.providers.google?.models['gemini-4-carbon']?.thinking_level_map?.xhigh).toBeNull()
+})
+
+test('publishes the Astra 6.3 API, Codex, and Console bindings independently', async () => {
+  const legacy = await buildCatalog()
+  const { providers, models } = buildCatalogV2(legacy)
+  const id = 'gpt-6.3-astra'
+  const canonical = models.models[`openai/${id}`]
+  const fixed = ['low', 'medium', 'high', 'xhigh', 'max']
+  expect(canonical?.option_specs).toBeUndefined()
+  expect(canonical?.reasoning_options).toBeUndefined()
+  for (const [provider, supportedProtocols] of [
+    ['openai', ['openai-responses', 'openai-completions']],
+    ['opencode', ['openai-responses']],
+  ] as const) {
+    expect(providers.providers[provider]?.models[id]).toMatchObject({
+      modelRef: `openai/${id}`,
+      supportedProtocols,
+    })
+    const model = legacy.providers[provider]?.models[id]
+    expect(model?.reasoning_options).toEqual([{ type: 'effort', values: fixed }])
+    expect(model?.option_specs?.reasoningLevel?.values).toEqual(['default', ...fixed])
+    expect(canonical?.providers[provider]?.overrides?.option_specs?.reasoningLevel?.values)
+      .toEqual(['default', ...fixed])
+  }
+  const codex = providers.providers['openai-codex']
+  expect(codex?.defaultProtocol).toBe('openai-codex-responses')
+  expect(codex?.models[id]?.modelRef).toBe(`openai/${id}`)
+  expect(legacy.providers['openai-codex']?.models[id]?.reasoning_options).toEqual([
+    { type: 'effort', values: fixed, default: 'low' },
+  ])
+  expect(providers.providers['opencode-go']?.models[id]).toBeUndefined()
 })

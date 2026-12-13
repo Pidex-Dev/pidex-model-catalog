@@ -18,6 +18,10 @@ export const MODEL_OVERLAYS: ModelOverlayMap = {
   'minimax/MiniMax-M3.1-Flash': {
     limit: MINIMAX_M3_LIMIT,
   },
+  'openai/gpt-6.3-astra': {
+    name: 'GPT-6.3 Astra',
+    reasoning: true,
+  },
   'xiaomi/mimo-v2.6-pro': XIAOMI_TOGGLE_REASONING,
   'xiaomi/mimo-v2.6-pro-ultraspeed': XIAOMI_TOGGLE_REASONING,
   'xiaomi/mimo-v2.6-flash': XIAOMI_TOGGLE_REASONING,
