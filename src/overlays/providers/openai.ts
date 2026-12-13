@@ -1,9 +1,30 @@
 import type { ModelFactsPatch, ProviderOverlay } from '../../schema/catalog'
+import { withFlatPricing } from '../../schedules/helpers'
+import { FLAT_USD } from '../../schedules/templates'
 
 const API_BASE_URL = 'https://api.openai.com/v1'
 const CODEX_BASE_URL = 'https://chatgpt.com/backend-api'
 const MEDIUM_FIRST = ['medium', 'low', 'high', 'xhigh', 'max']
 const LOW_FIRST = ['low', 'medium', 'high', 'xhigh', 'max']
+export const GPT_63_ASTRA_EFFORTS = LOW_FIRST
+export const GPT_63_ASTRA_DEFAULT_OPTION = ['default', ...GPT_63_ASTRA_EFFORTS]
+export const GPT_63_ASTRA_TEXT_PRICES = {
+  input: 8,
+  output: 40,
+  cacheRead: 0.4,
+  cacheWrite: 10,
+  cacheWriteByTtl: { '30m': 10, '12h': 20 },
+  tiers: [
+    {
+      inputTokensAbove: 272_000,
+      input: 16,
+      output: 60,
+      cacheRead: 0.8,
+      cacheWrite: 20,
+      cacheWriteByTtl: { '30m': 20, '12h': 40 },
+    },
+  ],
+}
 
 // The API guide recommends medium for GPT-6.2 without specifying an omitted effort.
 const gpt62Api: ModelFactsPatch = {
@@ -29,6 +50,19 @@ const optionalApiReasoning: ModelFactsPatch = {
 export const openaiApiOverlay: ProviderOverlay = {
   providerId: 'openai',
   models: {
+    // https://developers.openai.com/api/docs/models/gpt-6.3-astra
+    'gpt-6.3-astra': {
+      ...gpt62Api,
+      canonical_model_id: 'openai/gpt-6.3-astra',
+      name: 'GPT-6.3 Astra',
+      limit: { context: 1_050_000, input: 922_000, output: 128_000 },
+      modalities: { input: ['text', 'image'], output: ['text'] },
+      reasoning: true,
+      tool_call: true,
+      pricing: withFlatPricing(FLAT_USD, GPT_63_ASTRA_TEXT_PRICES),
+      reasoning_options: [{ type: 'effort', values: GPT_63_ASTRA_EFFORTS }],
+      option_specs: { reasoningLevel: { values: GPT_63_ASTRA_DEFAULT_OPTION } },
+    },
     'gpt-6.2-astra': gpt62Api,
     'gpt-6.2-sol': gpt62Api,
     'gpt-6.1-terra': { ...gpt62Api, ...optionalApiReasoning },
@@ -59,6 +93,8 @@ export const openaiCodexOverlay: ProviderOverlay = {
   providerId: 'openai-codex',
   excludeModels: ['gpt-5.3-codex-spark', 'gpt-5.4', 'gpt-5.4-mini', 'gpt-5.5'],
   models: {
+    // https://github.com/openai/codex/blob/2fa942ab837a7506bdaba759072956717f496a9d/codex-rs/models-manager/models.json
+    'gpt-6.3-astra': codexModel('gpt-6.3-astra', 'GPT-6.3 Astra', 272_000, 'low'),
     'gpt-6.2-astra': codexModel('gpt-6.2-astra', 'GPT-6.2 Astra', 272_000, 'low'),
     'gpt-6.2-sol': codexModel('gpt-6.2-sol', 'GPT-6.2 Sol', 500_000, 'low'),
     'gpt-6.1-terra': codexModel('gpt-6.1-terra', 'GPT-6.1 Terra', 500_000, 'low'),
