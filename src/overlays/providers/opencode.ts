@@ -16,6 +16,11 @@ const ZERO_CASH_COST = {
   cache_write: 0,
 } as const
 
+const DEEPSEEK_ULTRA_FAST_EFFORTS = ['low', 'high', 'max']
+const HY4_FLASH_EFFORTS = ['none', 'high']
+export const DEEPSEEK_ULTRA_FAST_LEVELS = ['default', ...DEEPSEEK_ULTRA_FAST_EFFORTS]
+export const HY4_FLASH_LEVELS = ['default', ...HY4_FLASH_EFFORTS]
+
 export const OPENCODE_PROTOCOL_ENDPOINTS: Readonly<Record<OpenCodeTextProtocol, string>> = {
   'openai-completions': 'https://opencode.ai/inference/openai/v1',
   'openai-responses': 'https://opencode.ai/inference/openai/v1',
@@ -190,6 +195,23 @@ export const opencodeOverlay: ProviderOverlay = {
         interleaved: { field: 'reasoning_content' },
         reasoning_options: [{ type: 'toggle' }, { type: 'effort', values: ['low', 'high', 'max'] }],
       }),
+    // OpenCode lists this separately as a limited-time Console model.
+    // https://opencode.ai/inference/v1/models
+    'deepseek-v4.1-flash-ultra-fast': paygModel('openai-completions', {
+      input: 1.2,
+      output: 4.8,
+      cacheRead: 0.024,
+      cacheWrite: 0,
+    }, {
+      canonical_model_id: 'deepseek/deepseek-v4.1-flash-1017',
+      name: 'DeepSeek V4.1 Flash Ultra Fast',
+      limit: { context: 1_000_000, output: 384_000 },
+      modalities: { input: ['text', 'image'], output: ['text'] },
+      tool_call: true,
+      interleaved: { field: 'reasoning_content' },
+      reasoning_options: [{ type: 'effort', values: DEEPSEEK_ULTRA_FAST_EFFORTS }],
+      option_specs: { reasoningLevel: { values: DEEPSEEK_ULTRA_FAST_LEVELS } },
+    }),
     'gemini-3.5-flash': paygModel('google-generative-ai', { input: 1.5, output: 9, cacheRead: 0.15, cacheWrite: 0 }, {
         canonical_model_id: 'google/gemini-3.5-flash',
         limit: { context: 1048576, output: 65536 },
@@ -854,6 +876,17 @@ export const opencodeGoOverlay: ProviderOverlay = {
         thinking_level_map: { high: 'high', low: null, max: null, medium: null, minimal: null, off: 'none', xhigh: null },
         reasoning_options: [{ type: 'effort', values: ['none', 'high'] }],
       }),
+    // https://opencode.ai/inference/go/v1/models
+    'hy4-flash': goModel('openai-completions', {
+      canonical_model_id: 'tencent/hy4-flash',
+      limit: { context: 1_048_576, input: 983_040, output: 65_536 },
+      modalities: { input: ['text', 'image'], output: ['text'] },
+      tool_call: true,
+      interleaved: { field: 'reasoning_content' },
+      thinking_level_map: { off: 'none', minimal: null, low: null, medium: null, high: 'high', xhigh: null, max: null },
+      reasoning_options: [{ type: 'effort', values: HY4_FLASH_EFFORTS }],
+      option_specs: { reasoningLevel: { values: HY4_FLASH_LEVELS } },
+    }),
     'hy4-preview': goModel('openai-completions', {
         canonical_model_id: 'tencent/hy4-preview',
         limit: { context: 1048576, input: 983040, output: 65536 },

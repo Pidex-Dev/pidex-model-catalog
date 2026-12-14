@@ -4,7 +4,12 @@ import type { ProviderOverlay } from '../schema/catalog'
 import type { ModelsDocumentV2, PricingPromotion, V2Api } from '../schema/catalog-v2'
 import { minimaxM3OptionSpecs } from './providers/minimax'
 import { GPT_63_ASTRA_DEFAULT_OPTION } from './providers/openai'
-import { opencodeGoOverlay, opencodeOverlay } from './providers/opencode'
+import {
+  DEEPSEEK_ULTRA_FAST_LEVELS,
+  HY4_FLASH_LEVELS,
+  opencodeGoOverlay,
+  opencodeOverlay,
+} from './providers/opencode'
 import { QWEN4_MAX_REASONING_LEVELS } from './providers/qianwen'
 import {
   qwenTokenPlanOverlay,
@@ -281,6 +286,27 @@ export const catalogOptionRules = [
       reasoningLevel: {
         values: ['max', 'low', 'medium', 'high', 'xhigh'],
         map: FIVE_LEVEL_CHAT_EFFORT,
+      },
+    },
+  },
+  {
+    modelMatch: 'deepseek-v4\\.1-flash-ultra-fast',
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: 'https://opencode\\.ai/inference/openai/v1/?',
+    optionSpecs: {
+      reasoningLevel: { values: DEEPSEEK_ULTRA_FAST_LEVELS, map: THREE_LEVEL_CHAT_EFFORT },
+    },
+  },
+  {
+    modelMatch: 'hy4-flash',
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: OPENCODE_GO_OPENAI_ENDPOINT,
+    optionSpecs: {
+      reasoningLevel: {
+        values: HY4_FLASH_LEVELS,
+        map: `reasoningLevel == "none" || reasoningLevel == "off" || reasoningLevel == "disabled"
+          ? {"reasoning_effort": "none"}
+          : reasoningLevel == "high" || reasoningLevel == "enabled" ? {"reasoning_effort": "high"} : {}`,
       },
     },
   },
@@ -582,6 +608,7 @@ export const providerRules: Readonly<
     endpointAliases: ['https://opencode.ai/inference/v1', 'https://opencode.ai/inference'],
     supportedProtocols: {
       ...opencodeProtocolsFor(opencodeOverlay),
+      'deepseek-v4.1-flash-ultra-fast': ['openai-completions'],
       'gpt-6.3-astra': ['openai-responses'],
     },
   },
@@ -589,7 +616,10 @@ export const providerRules: Readonly<
     billingMode: 'subscription',
     scheduleId: 'flat-usd',
     endpointAliases: ['https://opencode.ai/inference/go/v1', 'https://opencode.ai/inference/go'],
-    supportedProtocols: opencodeProtocolsFor(opencodeGoOverlay),
+    supportedProtocols: {
+      ...opencodeProtocolsFor(opencodeGoOverlay),
+      'hy4-flash': ['openai-completions'],
+    },
   },
   'qianwen-cn': {
     canonicalIds: {
