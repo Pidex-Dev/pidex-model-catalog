@@ -12,6 +12,14 @@ const XIAOMI_TOGGLE_REASONING = {
 }
 
 export const MODEL_OVERLAYS: ModelOverlayMap = {
+  // The 1214 snapshot is offered through distinct OpenCode model IDs.
+  'deepseek/deepseek-v4.1-flash-1214': {
+    name: 'DeepSeek V4.1 Flash 1214',
+    limit: { context: 1_000_000, output: 384_000 },
+    modalities: { input: ['text', 'image'], output: ['text'] },
+    reasoning: true,
+    tool_call: true,
+  },
   'minimax/MiniMax-M3': {
     limit: MINIMAX_M3_LIMIT,
   },

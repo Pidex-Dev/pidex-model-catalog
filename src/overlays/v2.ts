@@ -5,7 +5,7 @@ import type { ModelsDocumentV2, PricingPromotion, V2Api } from '../schema/catalo
 import { minimaxM3OptionSpecs } from './providers/minimax'
 import { GPT_63_ASTRA_DEFAULT_OPTION } from './providers/openai'
 import {
-  DEEPSEEK_ULTRA_FAST_LEVELS,
+  DEEPSEEK_FLASH_FAST_LEVELS,
   HY4_FLASH_LEVELS,
   opencodeGoOverlay,
   opencodeOverlay,
@@ -290,11 +290,19 @@ export const catalogOptionRules = [
     },
   },
   {
-    modelMatch: 'deepseek-v4\\.1-flash-ultra-fast',
+    modelMatch: 'deepseek-v4\\.1-flash-(?:ultra-)?fast',
     apiTypeMatch: 'openai-completions',
     baseUrlMatch: 'https://opencode\\.ai/inference/openai/v1/?',
     optionSpecs: {
-      reasoningLevel: { values: DEEPSEEK_ULTRA_FAST_LEVELS, map: THREE_LEVEL_CHAT_EFFORT },
+      reasoningLevel: { values: DEEPSEEK_FLASH_FAST_LEVELS, map: THREE_LEVEL_CHAT_EFFORT },
+    },
+  },
+  {
+    modelMatch: 'deepseek-v4\\.1-flash',
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: OPENCODE_GO_OPENAI_ENDPOINT,
+    optionSpecs: {
+      reasoningLevel: { map: THREE_LEVEL_CHAT_EFFORT },
     },
   },
   {
@@ -608,6 +616,7 @@ export const providerRules: Readonly<
     endpointAliases: ['https://opencode.ai/inference/v1', 'https://opencode.ai/inference'],
     supportedProtocols: {
       ...opencodeProtocolsFor(opencodeOverlay),
+      'deepseek-v4.1-flash-fast': ['openai-completions'],
       'deepseek-v4.1-flash-ultra-fast': ['openai-completions'],
       'gpt-6.3-astra': ['openai-responses'],
     },
