@@ -175,33 +175,46 @@ describe('pidex-model-catalog', () => {
     for (const level of ['default', 'none', 'off', 'disabled', 'enabled']) expect(map.evaluate(level)).toEqual({})
   })
 
-  test('maps separately verified DeepSeek Ultra Fast and Hy4 Flash Chat efforts', () => {
+  test('maps separately verified DeepSeek Flash and Hy4 Flash Chat efforts', () => {
     const consoleApi = 'https://opencode.ai/inference/openai/v1'
     const goApi = 'https://opencode.ai/inference/go/openai/v1'
     const cases = [
       {
-        pattern: 'deepseek-v4\\.1-flash-ultra-fast',
+        pattern: 'deepseek-v4\\.1-flash-(?:ultra-)?fast',
+        ids: ['deepseek-v4.1-flash-fast', 'deepseek-v4.1-flash-ultra-fast'],
         api: consoleApi,
         otherApi: goApi,
         levels: ['low', 'high', 'max'],
         requests: { low: 'low', high: 'high', max: 'max', default: null, none: null, off: null },
       },
       {
+        pattern: 'deepseek-v4\\.1-flash',
+        ids: ['deepseek-v4.1-flash'],
+        api: goApi,
+        otherApi: consoleApi,
+        levels: undefined,
+        requests: { low: 'low', high: 'high', max: 'max', default: null, none: null, off: null },
+      },
+      {
         pattern: 'hy4-flash',
+        ids: ['hy4-flash'],
         api: goApi,
         otherApi: consoleApi,
         levels: ['none', 'high'],
         requests: { none: 'none', off: 'none', disabled: 'none', high: 'high', enabled: 'high', default: null, low: null },
       },
     ]
-    for (const { pattern, api, otherApi, levels, requests } of cases) {
+    for (const { pattern, ids, api, otherApi, levels, requests } of cases) {
       const rule = catalogOptionRules.find((candidate) => candidate.modelMatch === pattern)!
       expect(rule.apiTypeMatch).toBe('openai-completions')
+      const models = new RegExp('^(?:' + rule.modelMatch + ')$')
+      for (const id of ids) expect(models.test(id)).toBe(true)
+      expect(models.test('deepseek-flash')).toBe(false)
       const endpoint = new RegExp('^(?:' + rule.baseUrlMatch + ')$')
       expect(endpoint.test(api)).toBe(true)
       expect(endpoint.test(otherApi)).toBe(false)
       const spec = rule.optionSpecs.reasoningLevel
-      expect('values' in spec ? spec.values : undefined).toEqual(['default', ...levels])
+      expect('values' in spec ? spec.values : undefined).toEqual(levels ? ['default', ...levels] : undefined)
       const map = compileModelOptionMap(spec.map, 'reasoningLevel')
       for (const [selection, effort] of Object.entries(requests)) {
         expect(map.evaluate(selection)).toEqual(effort === null ? {} : { reasoning_effort: effort })
@@ -1444,7 +1457,7 @@ test('OpenCode pay-as-you-go and OpenCode Go subscription build with native prot
     'https://opencode.ai/inference/v1',
     'https://opencode.ai/inference',
   ])
-  expect(Object.keys(opencode.models)).toHaveLength(75)
+  expect(Object.keys(opencode.models)).toHaveLength(76)
 
   expect(opencodeGo.marketVisible).toBe(true)
   expect(opencodeGo.name).toBe('OpenCode Go')
@@ -1501,17 +1514,26 @@ test('OpenCode pay-as-you-go and OpenCode Go subscription build with native prot
   expect(opencodeGo.models['gemini-4-argon']?.api).toBe('google-generative-ai')
   expect(opencodeGo.models['grok-4.7']?.api).toBe('openai-responses')
 
+  const flash = 'deepseek-v4.1-flash'
+  const fast = 'deepseek-v4.1-flash-fast'
   const ultraFast = 'deepseek-v4.1-flash-ultra-fast'
   const hy4Flash = 'hy4-flash'
-  const nativeOnly = new Set(['gpt-6.3-astra', ultraFast, hy4Flash])
+  const nativeOnly = new Set(['gpt-6.3-astra', fast, ultraFast, hy4Flash])
   for (const [id, binding] of [...Object.entries(opencode.models), ...Object.entries(opencodeGo.models)]) {
     expect(binding.baseUrl).toBeUndefined()
     expect(binding.supportedProtocols).toHaveLength(nativeOnly.has(id) ? 1 : 4)
   }
   expect(opencode.models[ultraFast]).toMatchObject({
-    modelRef: opencode.models['deepseek-v4.1-flash']?.modelRef,
+    modelRef: 'deepseek/deepseek-v4.1-flash-1017',
     supportedProtocols: ['openai-completions'],
   })
+  expect(opencode.models[flash]?.modelRef).toBe('deepseek/deepseek-v4.1-flash-1017')
+  expect(opencode.models[fast]).toMatchObject({
+    modelRef: 'deepseek/deepseek-v4.1-flash-1214',
+    supportedProtocols: ['openai-completions'],
+  })
+  expect(opencodeGo.models[flash]?.modelRef).toBe('deepseek/deepseek-v4.1-flash-1214')
+  expect(opencodeGo.models[fast]).toBeUndefined()
   expect(opencodeGo.models[ultraFast]).toBeUndefined()
   expect(opencodeGo.models[hy4Flash]).toMatchObject({
     modelRef: 'tencent/hy4-flash',
@@ -1521,6 +1543,13 @@ test('OpenCode pay-as-you-go and OpenCode Go subscription build with native prot
   const fastOffer = knowledge.models['deepseek/deepseek-v4.1-flash-1017']?.providers.opencode?.modelOverrides?.[ultraFast]
   expect(fastOffer?.pricing?.busy?.input).toBe(1.2)
   expect(fastOffer?.overrides?.option_specs?.reasoningLevel?.values).toEqual(['default', 'low', 'high', 'max'])
+  const snapshot1214 = knowledge.models['deepseek/deepseek-v4.1-flash-1214']
+  expect(snapshot1214?.option_specs).toBeUndefined()
+  expect(snapshot1214?.providers.opencode?.overrides?.option_specs?.reasoningLevel?.values)
+    .toEqual(['default', 'low', 'high', 'max'])
+  expect(snapshot1214?.providers.opencode?.pricing?.busy?.input).toBe(0.6)
+  expect(snapshot1214?.providers['opencode-go']?.overrides?.reasoning_options)
+    .toEqual([{ type: 'effort', values: ['low', 'high', 'max'] }])
   expect(knowledge.models['tencent/hy4-flash']?.providers['opencode-go']?.overrides?.option_specs?.reasoningLevel?.values)
     .toEqual(['default', 'none', 'high'])
 

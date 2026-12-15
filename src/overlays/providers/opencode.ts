@@ -16,10 +16,19 @@ const ZERO_CASH_COST = {
   cache_write: 0,
 } as const
 
-const DEEPSEEK_ULTRA_FAST_EFFORTS = ['low', 'high', 'max']
+const DEEPSEEK_FLASH_EFFORTS = ['low', 'high', 'max']
 const HY4_FLASH_EFFORTS = ['none', 'high']
-export const DEEPSEEK_ULTRA_FAST_LEVELS = ['default', ...DEEPSEEK_ULTRA_FAST_EFFORTS]
+export const DEEPSEEK_FLASH_FAST_LEVELS = ['default', ...DEEPSEEK_FLASH_EFFORTS]
 export const HY4_FLASH_LEVELS = ['default', ...HY4_FLASH_EFFORTS]
+
+const deepseekFlashFastFacts: ModelFactsPatch = {
+  limit: { context: 1_000_000, output: 384_000 },
+  modalities: { input: ['text', 'image'], output: ['text'] },
+  tool_call: true,
+  interleaved: { field: 'reasoning_content' },
+  reasoning_options: [{ type: 'effort', values: DEEPSEEK_FLASH_EFFORTS }],
+  option_specs: { reasoningLevel: { values: DEEPSEEK_FLASH_FAST_LEVELS } },
+}
 
 export const OPENCODE_PROTOCOL_ENDPOINTS: Readonly<Record<OpenCodeTextProtocol, string>> = {
   'openai-completions': 'https://opencode.ai/inference/openai/v1',
@@ -195,22 +204,27 @@ export const opencodeOverlay: ProviderOverlay = {
         interleaved: { field: 'reasoning_content' },
         reasoning_options: [{ type: 'toggle' }, { type: 'effort', values: ['low', 'high', 'max'] }],
       }),
-    // OpenCode lists this separately as a limited-time Console model.
+    // Console Fast uses 1214. The limited-time Ultra Fast uses 1017.
     // https://opencode.ai/inference/v1/models
+    'deepseek-v4.1-flash-fast': paygModel('openai-completions', {
+      input: 0.6,
+      output: 2.4,
+      cacheRead: 0.012,
+      cacheWrite: 0,
+    }, {
+      ...deepseekFlashFastFacts,
+      canonical_model_id: 'deepseek/deepseek-v4.1-flash-1214',
+      name: 'DeepSeek V4.1 Flash Fast',
+    }),
     'deepseek-v4.1-flash-ultra-fast': paygModel('openai-completions', {
       input: 1.2,
       output: 4.8,
       cacheRead: 0.024,
       cacheWrite: 0,
     }, {
+      ...deepseekFlashFastFacts,
       canonical_model_id: 'deepseek/deepseek-v4.1-flash-1017',
       name: 'DeepSeek V4.1 Flash Ultra Fast',
-      limit: { context: 1_000_000, output: 384_000 },
-      modalities: { input: ['text', 'image'], output: ['text'] },
-      tool_call: true,
-      interleaved: { field: 'reasoning_content' },
-      reasoning_options: [{ type: 'effort', values: DEEPSEEK_ULTRA_FAST_EFFORTS }],
-      option_specs: { reasoningLevel: { values: DEEPSEEK_ULTRA_FAST_LEVELS } },
     }),
     'gemini-3.5-flash': paygModel('google-generative-ai', { input: 1.5, output: 9, cacheRead: 0.15, cacheWrite: 0 }, {
         canonical_model_id: 'google/gemini-3.5-flash',
@@ -821,10 +835,12 @@ export const opencodeGoOverlay: ProviderOverlay = {
         reasoning_options: [{ type: 'effort', values: ['high', 'max'] }],
       }),
     'deepseek-v4.1-flash': goModel('openai-completions', {
-        canonical_model_id: 'deepseek/deepseek-v4.1-flash-1017',
+        // https://opencode.ai/inference/go/v1/models
+        canonical_model_id: 'deepseek/deepseek-v4.1-flash-1214',
+        name: 'DeepSeek V4.1 Flash 1214',
         limit: { context: 1_000_000, output: 384_000 },
         interleaved: { field: 'reasoning_content' },
-        reasoning_options: [{ type: 'effort', values: ['low', 'high', 'max'] }],
+        reasoning_options: [{ type: 'effort', values: DEEPSEEK_FLASH_EFFORTS }],
       }),
     'gemini-4-argon': goModel('google-generative-ai', {
         canonical_model_id: 'google/gemini-4-argon',
