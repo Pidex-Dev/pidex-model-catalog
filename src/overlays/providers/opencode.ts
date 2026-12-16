@@ -842,6 +842,12 @@ export const opencodeGoOverlay: ProviderOverlay = {
         interleaved: { field: 'reasoning_content' },
         reasoning_options: [{ type: 'effort', values: DEEPSEEK_FLASH_EFFORTS }],
       }),
+    // https://opencode.ai/inference/go/v1/models
+    'deepseek-v4.1-flash-fast': goModel('openai-completions', {
+      ...deepseekFlashFastFacts,
+      canonical_model_id: 'deepseek/deepseek-v4.1-flash-1214',
+      name: 'DeepSeek V4.1 Flash 1214 Fast',
+    }),
     'gemini-4-argon': goModel('google-generative-ai', {
         canonical_model_id: 'google/gemini-4-argon',
         limit: { context: 1048576, output: 65536 },

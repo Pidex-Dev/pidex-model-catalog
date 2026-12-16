@@ -52,6 +52,8 @@ const opencodeProtocolsFor = (
 
 const MINIMAX_V2_RULE = {
   supportedProtocols: {
+    'MiniMax-M4': MINIMAX_PROTOCOLS,
+    'MiniMax-M4-Highspeed': MINIMAX_PROTOCOLS,
     'MiniMax-M3.1-Flash': MINIMAX_PROTOCOLS,
     'MiniMax-M3': MINIMAX_PROTOCOLS,
   },
@@ -107,6 +109,9 @@ const DEEPSEEK_EFFORT = `reasoningLevel == "minimal" ? "low"
   : reasoningLevel == "enabled" || reasoningLevel == "medium" || reasoningLevel == "xhigh" ? "high"
   : reasoningLevel == "ultra" ? "max"
   : reasoningLevel`
+const QIANWEN_DEEPSEEK_1214_MODEL = 'deepseek-v4\\.1-flash-1214'
+const QIANWEN_CN_HOST = 'https://(?:token-plan\\.)?maas\\.qianwenaiapi\\.com'
+const QIANWEN_DEEPSEEK_1214_LEVELS = ['high', 'low', 'max', 'disabled']
 
 const QWEN4_MAX_HOST = `(?:${QWENCLOUD_PAYGO_HOST}|https://(?:token-plan\\.)?maas\\.qianwenaiapi\\.com|https://token-plan\\.maas\\.qwencloudapi\\.com)`
 const QWEN4_MAX_OPENAI_ENDPOINT = `${QWEN4_MAX_HOST}/compatible-mode/v1/?`
@@ -158,6 +163,42 @@ export const catalogOptionRules = [
         map: `${QWEN4_MAX_OFF}
           ? {"thinking": {"type": "disabled"}}
           : {"output_config": {"effort": (${QWEN4_MAX_EFFORT})}}`,
+      },
+    },
+  },
+  {
+    modelMatch: QIANWEN_DEEPSEEK_1214_MODEL,
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: `${QIANWEN_CN_HOST}/compatible-mode/v1/?`,
+    optionSpecs: {
+      reasoningLevel: {
+        values: QIANWEN_DEEPSEEK_1214_LEVELS,
+        map: `${DEEPSEEK_OFF}
+          ? {"enable_thinking": false}
+          : {"reasoning_effort": (${DEEPSEEK_EFFORT})}`,
+      },
+    },
+  },
+  {
+    modelMatch: QIANWEN_DEEPSEEK_1214_MODEL,
+    apiTypeMatch: 'openai-responses',
+    baseUrlMatch: `${QIANWEN_CN_HOST}/compatible-mode/v1/?`,
+    optionSpecs: {
+      reasoningLevel: {
+        values: QIANWEN_DEEPSEEK_1214_LEVELS,
+        map: `reasoningLevel == "ultra" ? {}
+          : {"reasoning": {"effort": ${DEEPSEEK_OFF} ? "none" : (${DEEPSEEK_EFFORT})}}`,
+      },
+    },
+  },
+  {
+    modelMatch: QIANWEN_DEEPSEEK_1214_MODEL,
+    apiTypeMatch: 'anthropic-messages',
+    baseUrlMatch: `${QIANWEN_CN_HOST}/apps/anthropic/?`,
+    optionSpecs: {
+      reasoningLevel: {
+        values: ['enabled', 'disabled'],
+        map: `{"thinking": {"type": ${DEEPSEEK_OFF} ? "disabled" : "enabled"}}`,
       },
     },
   },
@@ -298,7 +339,7 @@ export const catalogOptionRules = [
     },
   },
   {
-    modelMatch: 'deepseek-v4\\.1-flash',
+    modelMatch: 'deepseek-v4\\.1-flash(?:-fast)?',
     apiTypeMatch: 'openai-completions',
     baseUrlMatch: OPENCODE_GO_OPENAI_ENDPOINT,
     optionSpecs: {
@@ -512,6 +553,28 @@ export const catalogOptionRules = [
     },
   },
   {
+    modelMatch: 'MiniMax-M4(?:-Highspeed)?',
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: 'https://api\\.minimax\\.(?:cn|io)/v1/?',
+    optionSpecs: {
+      reasoningLevel: {
+        map: `${FIVE_LEVEL_EFFORT}
+          ? {"thinking": {"type": "adaptive"}, "reasoning_effort": reasoningLevel} : {}`,
+      },
+    },
+  },
+  {
+    modelMatch: 'MiniMax-M4(?:-Highspeed)?',
+    apiTypeMatch: 'anthropic-messages',
+    baseUrlMatch: 'https://api\\.minimax\\.(?:cn|io)/anthropic/?',
+    optionSpecs: {
+      reasoningLevel: {
+        map: `${FIVE_LEVEL_EFFORT}
+          ? {"thinking": {"type": "adaptive"}, "output_config": {"effort": reasoningLevel}} : {}`,
+      },
+    },
+  },
+  {
     modelMatch: 'MiniMax-M3',
     apiTypeMatch: 'openai-completions',
     baseUrlMatch: 'https://api\\.minimax\\.(?:cn|io)/v1/?',
@@ -627,6 +690,7 @@ export const providerRules: Readonly<
     endpointAliases: ['https://opencode.ai/inference/go/v1', 'https://opencode.ai/inference/go'],
     supportedProtocols: {
       ...opencodeProtocolsFor(opencodeGoOverlay),
+      'deepseek-v4.1-flash-fast': ['openai-completions'],
       'hy4-flash': ['openai-completions'],
     },
   },
@@ -652,6 +716,7 @@ export const providerRules: Readonly<
       'ZHIPU/GLM-5.3-FlashX': OPENAI_FIRST_PROTOCOLS,
       'deepseek-v4.1-flash': OPENAI_FIRST_PROTOCOLS,
       'deepseek-v4.1-flash-1017': OPENAI_FIRST_PROTOCOLS,
+      'deepseek-v4.1-flash-1214': OPENAI_FIRST_PROTOCOLS,
       'deepseek-v4-pro-0813': OPENAI_FIRST_PROTOCOLS,
       'kimi/kimi-k3.1-pro': OPENAI_FIRST_PROTOCOLS,
       'kimi-k3.1-pro-prime': ['openai-responses', 'anthropic-messages'],
@@ -685,6 +750,7 @@ export const providerRules: Readonly<
       'qwen3.6-flash': OPENAI_FIRST_PROTOCOLS,
       'deepseek-v4.1-flash': OPENAI_FIRST_PROTOCOLS,
       'deepseek-v4.1-flash-1017': OPENAI_FIRST_PROTOCOLS,
+      'deepseek-v4.1-flash-1214': OPENAI_FIRST_PROTOCOLS,
       'deepseek-v4-pro': OPENAI_FIRST_PROTOCOLS,
       'deepseek-v4-pro-0813': OPENAI_FIRST_PROTOCOLS,
       'deepseek-v4-flash-0731': OPENAI_FIRST_PROTOCOLS,

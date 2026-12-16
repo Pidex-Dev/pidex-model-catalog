@@ -1,4 +1,4 @@
-import type { ProviderOverlay } from '../../schema/catalog'
+import type { ModelFactsPatch, ProviderOverlay } from '../../schema/catalog'
 import { withFlatPricing } from '../../schedules/helpers'
 import { FLAT_CNY, FLAT_USD } from '../../schedules/templates'
 
@@ -36,6 +36,22 @@ const MINIMAX_M31_FLASH_THINKING_LEVEL_MAP = {
   max: 'max',
 } as const
 
+const minimaxM4 = (id: 'MiniMax-M4' | 'MiniMax-M4-Highspeed', baseUrl: string): ModelFactsPatch => ({
+  canonical_model_id: `minimax/${id}`,
+  pi_api: 'anthropic-messages',
+  base_url: baseUrl,
+  compat: MINIMAX_M31_FLASH_COMPAT,
+  thinking_level_map: MINIMAX_M31_FLASH_THINKING_LEVEL_MAP,
+  limit: { context: 1_000_000, output: 262_144 },
+  modalities: MINIMAX_MULTIMODAL_MODALITIES,
+  reasoning: true,
+  tool_call: true,
+  interleaved: { field: 'reasoning_content' },
+  reasoning_options: [
+    { type: 'effort', values: ['max', 'low', 'medium', 'high', 'xhigh'], default: 'max' },
+  ],
+})
+
 /**
  * MiniMax official pricing, modalities & thinking modes (CN & Global).
  * Sources:
@@ -45,8 +61,7 @@ const MINIMAX_M31_FLASH_THINKING_LEVEL_MAP = {
  * - https://platform.minimax.io/docs/api-reference/text-openai-api
  *
  * Conventions:
- * - Official LLM pricing only lists MiniMax-M3.1-Flash and MiniMax-M3;
- *   the retired M2.7 series is filtered out in sync-upstream.ts.
+ * - The retired M2.7 series is filtered out in sync-upstream.ts.
  * - Both M3 and M3.1-Flash natively support text/image/video inputs, 1M context, 512K (524,288)
  *   max output tokens, and interleaved thinking (`reasoning_content` on OpenAI-compatible APIs).
  * - M3.1-Flash uses always-on adaptive thinking (`output_config.effort` / `reasoning_effort`:
@@ -60,6 +75,16 @@ export const minimaxCnOverlay: ProviderOverlay = {
     'openai-completions': 'https://api.minimax.cn/v1',
   },
   models: {
+    'MiniMax-M4': {
+      ...minimaxM4('MiniMax-M4', 'https://api.minimax.cn/anthropic'),
+      name: 'MiniMax M4',
+      pricing: withFlatPricing(FLAT_CNY, { input: 5, output: 20, cacheRead: 0.3, cacheWrite: null }),
+    },
+    'MiniMax-M4-Highspeed': {
+      ...minimaxM4('MiniMax-M4-Highspeed', 'https://api.minimax.cn/anthropic'),
+      name: 'MiniMax M4 Highspeed',
+      pricing: withFlatPricing(FLAT_CNY, { input: 10, output: 40, cacheRead: 0.6, cacheWrite: null }),
+    },
     'MiniMax-M3.1-Flash': {
       pi_api: 'anthropic-messages',
       base_url: 'https://api.minimax.cn/anthropic',
@@ -113,6 +138,16 @@ export const minimaxOverlay: ProviderOverlay = {
     'openai-completions': 'https://api.minimax.io/v1',
   },
   models: {
+    'MiniMax-M4': {
+      ...minimaxM4('MiniMax-M4', 'https://api.minimax.io/anthropic'),
+      name: 'MiniMax M4',
+      pricing: withFlatPricing(FLAT_USD, { input: 0.8, output: 3.1, cacheRead: 0.05, cacheWrite: null }),
+    },
+    'MiniMax-M4-Highspeed': {
+      ...minimaxM4('MiniMax-M4-Highspeed', 'https://api.minimax.io/anthropic'),
+      name: 'MiniMax M4 Highspeed',
+      pricing: withFlatPricing(FLAT_USD, { input: 1.6, output: 6.2, cacheRead: 0.1, cacheWrite: null }),
+    },
     'MiniMax-M3.1-Flash': {
       pi_api: 'anthropic-messages',
       base_url: 'https://api.minimax.io/anthropic',

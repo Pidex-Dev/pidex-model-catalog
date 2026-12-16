@@ -188,8 +188,8 @@ describe('pidex-model-catalog', () => {
         requests: { low: 'low', high: 'high', max: 'max', default: null, none: null, off: null },
       },
       {
-        pattern: 'deepseek-v4\\.1-flash',
-        ids: ['deepseek-v4.1-flash'],
+        pattern: 'deepseek-v4\\.1-flash(?:-fast)?',
+        ids: ['deepseek-v4.1-flash', 'deepseek-v4.1-flash-fast'],
         api: goApi,
         otherApi: consoleApi,
         levels: undefined,
@@ -218,6 +218,33 @@ describe('pidex-model-catalog', () => {
       const map = compileModelOptionMap(spec.map, 'reasoningLevel')
       for (const [selection, effort] of Object.entries(requests)) {
         expect(map.evaluate(selection)).toEqual(effort === null ? {} : { reasoning_effort: effort })
+      }
+    }
+  })
+
+  test('maps Qianwen 1214 levels and switches by protocol on China billing endpoints', () => {
+    const rules = catalogOptionRules.filter((rule) => rule.modelMatch === 'deepseek-v4\\.1-flash-1214')
+    expect(rules).toHaveLength(3)
+    for (const rule of rules) {
+      const path = rule.apiTypeMatch === 'anthropic-messages' ? '/apps/anthropic' : '/compatible-mode/v1'
+      const match = new RegExp('^(?:' + rule.baseUrlMatch + ')$')
+      expect(match.test('https://maas.qianwenaiapi.com' + path)).toBe(true)
+      expect(match.test('https://token-plan.maas.qianwenaiapi.com' + path)).toBe(true)
+      expect(match.test('https://maas.qwencloudapi.com' + path)).toBe(false)
+      const spec = rule.optionSpecs.reasoningLevel
+      const map = compileModelOptionMap(spec.map, 'reasoningLevel')
+      if (rule.apiTypeMatch === 'openai-completions') {
+        expect(map.evaluate('disabled')).toEqual({ enable_thinking: false })
+        expect(map.evaluate('minimal')).toEqual({ reasoning_effort: 'low' })
+        expect(map.evaluate('ultra')).toEqual({ reasoning_effort: 'max' })
+      } else if (rule.apiTypeMatch === 'openai-responses') {
+        expect(map.evaluate('disabled')).toEqual({ reasoning: { effort: 'none' } })
+        expect(map.evaluate('xhigh')).toEqual({ reasoning: { effort: 'high' } })
+        expect(map.evaluate('ultra')).toEqual({})
+      } else {
+        expect('values' in spec ? spec.values : undefined).toEqual(['enabled', 'disabled'])
+        expect(map.evaluate('enabled')).toEqual({ thinking: { type: 'enabled' } })
+        expect(map.evaluate('disabled')).toEqual({ thinking: { type: 'disabled' } })
       }
     }
   })
@@ -899,8 +926,8 @@ test('v2 isolates routes, preserves retired reference prices, and pairs speed in
 
   for (const [providerId, modelIds, protocols] of [
     ['deepseek', ['deepseek-flash', 'deepseek-v4-pro'], ['openai-completions', 'openai-responses', 'anthropic-messages']],
-    ['minimax', ['MiniMax-M3.1-Flash', 'MiniMax-M3'], ['anthropic-messages', 'openai-completions']],
-    ['minimax-cn', ['MiniMax-M3.1-Flash', 'MiniMax-M3'], ['anthropic-messages', 'openai-completions']],
+    ['minimax', ['MiniMax-M4', 'MiniMax-M4-Highspeed', 'MiniMax-M3.1-Flash', 'MiniMax-M3'], ['anthropic-messages', 'openai-completions']],
+    ['minimax-cn', ['MiniMax-M4', 'MiniMax-M4-Highspeed', 'MiniMax-M3.1-Flash', 'MiniMax-M3'], ['anthropic-messages', 'openai-completions']],
   ] as const) {
     const provider = catalog.providers[providerId]!
     expect(provider.marketVisible).toBe(true)
@@ -1473,7 +1500,7 @@ test('OpenCode pay-as-you-go and OpenCode Go subscription build with native prot
     'https://opencode.ai/inference/go/v1',
     'https://opencode.ai/inference/go',
   ])
-  expect(Object.keys(opencodeGo.models)).toHaveLength(28)
+  expect(Object.keys(opencodeGo.models)).toHaveLength(29)
 
   // Free-tier (HTTP 403 outside OpenCode), retired, and non-chat models must be excluded.
   for (const excluded of [
@@ -1533,7 +1560,10 @@ test('OpenCode pay-as-you-go and OpenCode Go subscription build with native prot
     supportedProtocols: ['openai-completions'],
   })
   expect(opencodeGo.models[flash]?.modelRef).toBe('deepseek/deepseek-v4.1-flash-1214')
-  expect(opencodeGo.models[fast]).toBeUndefined()
+  expect(opencodeGo.models[fast]).toMatchObject({
+    modelRef: 'deepseek/deepseek-v4.1-flash-1214',
+    supportedProtocols: ['openai-completions'],
+  })
   expect(opencodeGo.models[ultraFast]).toBeUndefined()
   expect(opencodeGo.models[hy4Flash]).toMatchObject({
     modelRef: 'tencent/hy4-flash',
@@ -1550,6 +1580,8 @@ test('OpenCode pay-as-you-go and OpenCode Go subscription build with native prot
   expect(snapshot1214?.providers.opencode?.pricing?.busy?.input).toBe(0.6)
   expect(snapshot1214?.providers['opencode-go']?.overrides?.reasoning_options)
     .toEqual([{ type: 'effort', values: ['low', 'high', 'max'] }])
+  expect(snapshot1214?.providers['opencode-go']?.modelOverrides?.[fast]?.overrides?.option_specs?.reasoningLevel?.values)
+    .toEqual(['default', 'low', 'high', 'max'])
   expect(knowledge.models['tencent/hy4-flash']?.providers['opencode-go']?.overrides?.option_specs?.reasoningLevel?.values)
     .toEqual(['default', 'none', 'high'])
 
