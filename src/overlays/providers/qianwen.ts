@@ -25,6 +25,17 @@ const ZERO_CASH_COST = {
 const TOKEN_PLAN_CN_OPENAI_URL = 'https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1'
 const TOKEN_PLAN_CN_ANTHROPIC_URL = 'https://token-plan.maas.qianwenaiapi.com/apps/anthropic'
 
+// Reasoning values depend on the protocol. Define them in the endpoint rules.
+const deepseekFlash1214: ModelFactsPatch = {
+  canonical_model_id: 'deepseek/deepseek-v4.1-flash-1214',
+  limit: { context: 1_000_000, input: 1_000_000, output: 393_216 },
+  modalities: { input: ['text', 'image'], output: ['text'] },
+  reasoning: true,
+  tool_call: true,
+  interleaved: { field: 'reasoning_content' },
+  thinking_level_map: { off: null },
+}
+
 const tokenPlanCnModel = (patch: ModelFactsPatch = {}): ModelFactsPatch => ({
   ...patch,
   base_url: TOKEN_PLAN_CN_OPENAI_URL,
@@ -231,6 +242,16 @@ export const qianwenCnOverlay: ProviderOverlay = {
         cacheWrite: null,
       }),
     },
+    // https://platform.qianwenai.com/docs/models/deepseek-v4-1-flash
+    'deepseek-v4.1-flash-1214': {
+      ...deepseekFlash1214,
+      pricing: withHalfPriceIdle(QIANWEN_OFF_PEAK_CN, {
+        input: 2,
+        output: 8,
+        cacheRead: 0.04,
+        cacheWrite: null,
+      }),
+    },
     'deepseek-v4-pro-0813': {
       canonical_model_id: 'deepseek/deepseek-v4-pro-0813',
       interleaved: { field: 'reasoning_content' },
@@ -373,6 +394,7 @@ export const qwenTokenPlanCnOverlay: ProviderOverlay = {
     'deepseek-v4.1-flash-1017': tokenPlanCnModel({
       canonical_model_id: 'deepseek/deepseek-v4.1-flash-1017',
     }),
+    'deepseek-v4.1-flash-1214': tokenPlanCnModel(deepseekFlash1214),
     'deepseek-v4-pro': tokenPlanCnModel({
       canonical_model_id: 'deepseek/deepseek-v4-pro',
     }),
