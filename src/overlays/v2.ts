@@ -25,6 +25,7 @@ import { zaiApiOverlay } from './providers/zai'
 
 const OPENAI_FIRST_PROTOCOLS = ['openai-completions', 'openai-responses', 'anthropic-messages'] as const
 const MINIMAX_PROTOCOLS = ['anthropic-messages', 'openai-completions'] as const
+const MINIMAX_M4_PROTOCOLS = [...MINIMAX_PROTOCOLS, 'openai-responses'] as const
 const OPENCODE_ALL_TEXT_PROTOCOLS = [
   'openai-completions',
   'openai-responses',
@@ -52,8 +53,8 @@ const opencodeProtocolsFor = (
 
 const MINIMAX_V2_RULE = {
   supportedProtocols: {
-    'MiniMax-M4': MINIMAX_PROTOCOLS,
-    'MiniMax-M4-Highspeed': MINIMAX_PROTOCOLS,
+    'MiniMax-M4': MINIMAX_M4_PROTOCOLS,
+    'MiniMax-M4-Highspeed': MINIMAX_M4_PROTOCOLS,
     'MiniMax-M3.1-Flash': MINIMAX_PROTOCOLS,
     'MiniMax-M3': MINIMAX_PROTOCOLS,
   },
@@ -571,6 +572,16 @@ export const catalogOptionRules = [
       reasoningLevel: {
         map: `${FIVE_LEVEL_EFFORT}
           ? {"thinking": {"type": "adaptive"}, "output_config": {"effort": reasoningLevel}} : {}`,
+      },
+    },
+  },
+  {
+    modelMatch: 'MiniMax-M4(?:-Highspeed)?',
+    apiTypeMatch: 'openai-responses',
+    baseUrlMatch: 'https://api\\.minimax\\.(?:cn|io)/v1/?',
+    optionSpecs: {
+      reasoningLevel: {
+        map: `${FIVE_LEVEL_EFFORT} ? {"reasoning": {"effort": reasoningLevel}} : {}`,
       },
     },
   },

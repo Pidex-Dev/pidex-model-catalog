@@ -611,7 +611,9 @@ describe('pidex-model-catalog', () => {
     expect(doc.providers['minimax-cn']?.protocolEndpoints).toEqual({
       'anthropic-messages': 'https://api.minimax.cn/anthropic',
       'openai-completions': 'https://api.minimax.cn/v1',
+      'openai-responses': 'https://api.minimax.cn/v1',
     })
+    expect(doc.providers.minimax?.protocolEndpoints?.['openai-responses']).toBe('https://api.minimax.io/v1')
     expect(doc.providers.openai?.protocolEndpoints?.['openai-completions']).toBe(
       'https://api.openai.com/v1',
     )
@@ -926,8 +928,10 @@ test('v2 isolates routes, preserves retired reference prices, and pairs speed in
 
   for (const [providerId, modelIds, protocols] of [
     ['deepseek', ['deepseek-flash', 'deepseek-v4-pro'], ['openai-completions', 'openai-responses', 'anthropic-messages']],
-    ['minimax', ['MiniMax-M4', 'MiniMax-M4-Highspeed', 'MiniMax-M3.1-Flash', 'MiniMax-M3'], ['anthropic-messages', 'openai-completions']],
-    ['minimax-cn', ['MiniMax-M4', 'MiniMax-M4-Highspeed', 'MiniMax-M3.1-Flash', 'MiniMax-M3'], ['anthropic-messages', 'openai-completions']],
+    ['minimax', ['MiniMax-M3.1-Flash', 'MiniMax-M3'], ['anthropic-messages', 'openai-completions']],
+    ['minimax-cn', ['MiniMax-M3.1-Flash', 'MiniMax-M3'], ['anthropic-messages', 'openai-completions']],
+    ['minimax', ['MiniMax-M4', 'MiniMax-M4-Highspeed'], ['anthropic-messages', 'openai-completions', 'openai-responses']],
+    ['minimax-cn', ['MiniMax-M4', 'MiniMax-M4-Highspeed'], ['anthropic-messages', 'openai-completions', 'openai-responses']],
   ] as const) {
     const provider = catalog.providers[providerId]!
     expect(provider.marketVisible).toBe(true)

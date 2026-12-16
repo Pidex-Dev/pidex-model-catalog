@@ -73,6 +73,7 @@ export const minimaxCnOverlay: ProviderOverlay = {
   protocolEndpoints: {
     'anthropic-messages': 'https://api.minimax.cn/anthropic',
     'openai-completions': 'https://api.minimax.cn/v1',
+    'openai-responses': 'https://api.minimax.cn/v1',
   },
   models: {
     'MiniMax-M4': {
@@ -136,6 +137,7 @@ export const minimaxOverlay: ProviderOverlay = {
   protocolEndpoints: {
     'anthropic-messages': 'https://api.minimax.io/anthropic',
     'openai-completions': 'https://api.minimax.io/v1',
+    'openai-responses': 'https://api.minimax.io/v1',
   },
   models: {
     'MiniMax-M4': {
