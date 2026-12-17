@@ -249,6 +249,39 @@ describe('pidex-model-catalog', () => {
     }
   })
 
+  test('maps OpenCode Go Muse Ember Responses and MiniMax M4 Messages independently', () => {
+    const cases = [
+      {
+        pattern: 'muse-ember-1\\.1',
+        api: 'openai-responses',
+        path: '/openai/v1',
+        levels: ['default', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
+        field: 'reasoning',
+      },
+      {
+        pattern: 'minimax-m4',
+        api: 'anthropic-messages',
+        path: '/anthropic',
+        levels: ['max', 'low', 'medium', 'high', 'xhigh'],
+        field: 'output_config',
+      },
+    ]
+    for (const { pattern, api, path, levels, field } of cases) {
+      const rule = catalogOptionRules.find((r) => r.modelMatch === pattern && r.apiTypeMatch === api)!
+      const endpoint = new RegExp('^(?:' + rule.baseUrlMatch + ')$')
+      expect(endpoint.test('https://opencode.ai/inference/go' + path)).toBe(true)
+      expect(endpoint.test('https://opencode.ai/inference' + path)).toBe(false)
+      const spec = rule.optionSpecs.reasoningLevel
+      expect('values' in spec ? spec.values : undefined).toEqual(levels)
+      const map = compileModelOptionMap(spec.map, 'reasoningLevel')
+      for (const level of levels.filter((value) => value !== 'default')) {
+        expect(map.evaluate(level)).toEqual({ [field]: { effort: level } })
+      }
+      expect(map.evaluate('default')).toEqual({})
+      expect(map.evaluate('none')).toEqual({})
+    }
+  })
+
   test('maps Astra fixed efforts only on verified API routes', () => {
     const direct = 'https://api.openai.com/v1'
     const consoleApi = 'https://opencode.ai/inference/openai/v1'
@@ -1504,7 +1537,7 @@ test('OpenCode pay-as-you-go and OpenCode Go subscription build with native prot
     'https://opencode.ai/inference/go/v1',
     'https://opencode.ai/inference/go',
   ])
-  expect(Object.keys(opencodeGo.models)).toHaveLength(29)
+  expect(Object.keys(opencodeGo.models)).toHaveLength(31)
 
   // Free-tier (HTTP 403 outside OpenCode), retired, and non-chat models must be excluded.
   for (const excluded of [
@@ -1512,6 +1545,7 @@ test('OpenCode pay-as-you-go and OpenCode Go subscription build with native prot
     'beam-free',
     'deepseek-v4.1-flash-free',
     'cat-jam-free',
+    'muse-ember-1.1-free',
     'glm-5.2',
     'kimi-k2.5',
     'jev-1.14',
@@ -1549,11 +1583,26 @@ test('OpenCode pay-as-you-go and OpenCode Go subscription build with native prot
   const fast = 'deepseek-v4.1-flash-fast'
   const ultraFast = 'deepseek-v4.1-flash-ultra-fast'
   const hy4Flash = 'hy4-flash'
-  const nativeOnly = new Set(['gpt-6.3-astra', fast, ultraFast, hy4Flash])
+  const muse = 'muse-ember-1.1'
+  const nativeOnly = new Set(['gpt-6.3-astra', fast, ultraFast, hy4Flash, muse])
   for (const [id, binding] of [...Object.entries(opencode.models), ...Object.entries(opencodeGo.models)]) {
     expect(binding.baseUrl).toBeUndefined()
-    expect(binding.supportedProtocols).toHaveLength(nativeOnly.has(id) ? 1 : 4)
+    expect(binding.supportedProtocols).toHaveLength(nativeOnly.has(id) ? 1 : id === 'minimax-m4' ? 2 : 4)
   }
+  expect(opencodeGo.models[muse]).toMatchObject({
+    modelRef: 'meta/muse-ember-1.1',
+    supportedProtocols: ['openai-responses'],
+  })
+  expect(opencodeGo.models['minimax-m4']).toMatchObject({
+    modelRef: 'minimax/minimax-m4',
+    supportedProtocols: ['openai-completions', 'anthropic-messages'],
+  })
+  expect(opencode.models[muse]).toBeUndefined()
+  expect(opencode.models['minimax-m4']).toBeUndefined()
+  expect(knowledge.models['meta/muse-ember-1.1']?.providers['opencode-go']).toMatchObject({
+    overrides: { limit: { output: 270_000 } },
+    pricing: { billingMode: 'subscription' },
+  })
   expect(opencode.models[ultraFast]).toMatchObject({
     modelRef: 'deepseek/deepseek-v4.1-flash-1017',
     supportedProtocols: ['openai-completions'],

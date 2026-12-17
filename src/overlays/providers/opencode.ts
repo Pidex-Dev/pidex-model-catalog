@@ -20,6 +20,9 @@ const DEEPSEEK_FLASH_EFFORTS = ['low', 'high', 'max']
 const HY4_FLASH_EFFORTS = ['none', 'high']
 export const DEEPSEEK_FLASH_FAST_LEVELS = ['default', ...DEEPSEEK_FLASH_EFFORTS]
 export const HY4_FLASH_LEVELS = ['default', ...HY4_FLASH_EFFORTS]
+const MUSE_EMBER_11_EFFORTS = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max']
+export const MUSE_EMBER_11_LEVELS = ['default', ...MUSE_EMBER_11_EFFORTS]
+export const OPENCODE_GO_M4_LEVELS = ['max', 'low', 'medium', 'high', 'xhigh']
 
 const deepseekFlashFastFacts: ModelFactsPatch = {
   limit: { context: 1_000_000, output: 384_000 },
@@ -988,6 +991,26 @@ export const opencodeGoOverlay: ProviderOverlay = {
         interleaved: { field: 'reasoning_content' },
         reasoning_options: [{ type: 'effort', values: ['low', 'medium', 'high', 'xhigh', 'max'] }],
       }),
+    // https://opencode.ai/inference/go/v1/models
+    'minimax-m4': goModel('openai-completions', {
+      canonical_model_id: 'minimax/MiniMax-M4',
+      name: 'MiniMax M4',
+      limit: { context: 1_000_000, output: 262_144 },
+      modalities: { input: ['text', 'image', 'video'], output: ['text'] },
+      tool_call: true,
+      interleaved: { field: 'reasoning_content' },
+      reasoning_options: [{ type: 'effort', values: OPENCODE_GO_M4_LEVELS, default: 'max' }],
+    }),
+    'muse-ember-1.1': goModel('openai-responses', {
+      canonical_model_id: 'meta/muse-ember-1.1',
+      name: 'Muse Ember 1.1',
+      limit: { context: 1_048_576, output: 270_000 },
+      modalities: { input: ['text', 'image', 'video', 'pdf'], output: ['text'] },
+      tool_call: true,
+      thinking_level_map: { off: null },
+      reasoning_options: [{ type: 'effort', values: MUSE_EMBER_11_EFFORTS }],
+      option_specs: { reasoningLevel: { values: MUSE_EMBER_11_LEVELS } },
+    }),
     'muse-spark-1.2-contributor': goModel('openai-responses', {
         canonical_model_id: 'meta/muse-spark-1.2',
         limit: { context: 1048576, output: 131072 },
