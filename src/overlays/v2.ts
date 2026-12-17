@@ -7,6 +7,8 @@ import { GPT_63_ASTRA_DEFAULT_OPTION } from './providers/openai'
 import {
   DEEPSEEK_FLASH_FAST_LEVELS,
   HY4_FLASH_LEVELS,
+  MUSE_EMBER_11_LEVELS,
+  OPENCODE_GO_M4_LEVELS,
   opencodeGoOverlay,
   opencodeOverlay,
 } from './providers/opencode'
@@ -326,8 +328,31 @@ export const catalogOptionRules = [
     baseUrlMatch: OPENCODE_GO_OPENAI_ENDPOINT,
     optionSpecs: {
       reasoningLevel: {
-        values: ['max', 'low', 'medium', 'high', 'xhigh'],
+        values: OPENCODE_GO_M4_LEVELS,
         map: FIVE_LEVEL_CHAT_EFFORT,
+      },
+    },
+  },
+  {
+    modelMatch: 'minimax-m4',
+    apiTypeMatch: 'anthropic-messages',
+    baseUrlMatch: 'https://opencode\\.ai/inference/go/anthropic/?',
+    optionSpecs: {
+      reasoningLevel: {
+        values: OPENCODE_GO_M4_LEVELS,
+        map: `${FIVE_LEVEL_EFFORT} ? {"output_config": {"effort": reasoningLevel}} : {}`,
+      },
+    },
+  },
+  {
+    modelMatch: 'muse-ember-1\\.1',
+    apiTypeMatch: 'openai-responses',
+    baseUrlMatch: OPENCODE_GO_OPENAI_ENDPOINT,
+    optionSpecs: {
+      reasoningLevel: {
+        values: MUSE_EMBER_11_LEVELS,
+        map: `reasoningLevel == "minimal" || ${FIVE_LEVEL_EFFORT}
+          ? {"reasoning": {"effort": reasoningLevel}} : {}`,
       },
     },
   },
@@ -703,6 +728,8 @@ export const providerRules: Readonly<
       ...opencodeProtocolsFor(opencodeGoOverlay),
       'deepseek-v4.1-flash-fast': ['openai-completions'],
       'hy4-flash': ['openai-completions'],
+      'minimax-m4': ['openai-completions', 'anthropic-messages'],
+      'muse-ember-1.1': ['openai-responses'],
     },
   },
   'qianwen-cn': {
