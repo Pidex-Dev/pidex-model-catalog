@@ -202,12 +202,12 @@ export const opencodeOverlay: ProviderOverlay = {
         reasoning_options: [{ type: 'toggle' }, { type: 'effort', values: ['high', 'max'] }],
       }),
     'deepseek-v4.1-flash': paygModel('openai-completions', { input: 0.3, output: 1.2, cacheRead: 0.006, cacheWrite: 0 }, {
-        canonical_model_id: 'deepseek/deepseek-v4.1-flash-1017',
+        canonical_model_id: 'deepseek/deepseek-v4.1-flash-1214',
         limit: { context: 1_000_000, output: 384_000 },
         interleaved: { field: 'reasoning_content' },
         reasoning_options: [{ type: 'toggle' }, { type: 'effort', values: ['low', 'high', 'max'] }],
       }),
-    // Console Fast uses 1214. The limited-time Ultra Fast uses 1017.
+    // Console standard, Fast and Ultra Fast all use 1214 with distinct request IDs.
     // https://opencode.ai/inference/v1/models
     'deepseek-v4.1-flash-fast': paygModel('openai-completions', {
       input: 0.6,
@@ -226,7 +226,7 @@ export const opencodeOverlay: ProviderOverlay = {
       cacheWrite: 0,
     }, {
       ...deepseekFlashFastFacts,
-      canonical_model_id: 'deepseek/deepseek-v4.1-flash-1017',
+      canonical_model_id: 'deepseek/deepseek-v4.1-flash-1214',
       name: 'DeepSeek V4.1 Flash Ultra Fast',
     }),
     'gemini-3.5-flash': paygModel('google-generative-ai', { input: 1.5, output: 9, cacheRead: 0.15, cacheWrite: 0 }, {
