@@ -1604,10 +1604,10 @@ test('OpenCode pay-as-you-go and OpenCode Go subscription build with native prot
     pricing: { billingMode: 'subscription' },
   })
   expect(opencode.models[ultraFast]).toMatchObject({
-    modelRef: 'deepseek/deepseek-v4.1-flash-1017',
+    modelRef: 'deepseek/deepseek-v4.1-flash-1214',
     supportedProtocols: ['openai-completions'],
   })
-  expect(opencode.models[flash]?.modelRef).toBe('deepseek/deepseek-v4.1-flash-1017')
+  expect(opencode.models[flash]?.modelRef).toBe('deepseek/deepseek-v4.1-flash-1214')
   expect(opencode.models[fast]).toMatchObject({
     modelRef: 'deepseek/deepseek-v4.1-flash-1214',
     supportedProtocols: ['openai-completions'],
@@ -1623,14 +1623,16 @@ test('OpenCode pay-as-you-go and OpenCode Go subscription build with native prot
     supportedProtocols: ['openai-completions'],
   })
   expect(opencode.models[hy4Flash]).toBeUndefined()
-  const fastOffer = knowledge.models['deepseek/deepseek-v4.1-flash-1017']?.providers.opencode?.modelOverrides?.[ultraFast]
-  expect(fastOffer?.pricing?.busy?.input).toBe(1.2)
-  expect(fastOffer?.overrides?.option_specs?.reasoningLevel?.values).toEqual(['default', 'low', 'high', 'max'])
   const snapshot1214 = knowledge.models['deepseek/deepseek-v4.1-flash-1214']
   expect(snapshot1214?.option_specs).toBeUndefined()
-  expect(snapshot1214?.providers.opencode?.overrides?.option_specs?.reasoningLevel?.values)
-    .toEqual(['default', 'low', 'high', 'max'])
-  expect(snapshot1214?.providers.opencode?.pricing?.busy?.input).toBe(0.6)
+  const consoleOffer = snapshot1214?.providers.opencode
+  expect(consoleOffer?.overrides?.reasoning_options)
+    .toEqual([{ type: 'toggle' }, { type: 'effort', values: ['low', 'high', 'max'] }])
+  for (const [id, input] of [[fast, 0.6], [ultraFast, 1.2]] as const) {
+    const offer = consoleOffer?.modelOverrides?.[id]
+    expect(offer?.pricing?.busy?.input).toBe(input)
+    expect(offer?.overrides?.option_specs?.reasoningLevel?.values).toEqual(['default', 'low', 'high', 'max'])
+  }
   expect(snapshot1214?.providers['opencode-go']?.overrides?.reasoning_options)
     .toEqual([{ type: 'effort', values: ['low', 'high', 'max'] }])
   expect(snapshot1214?.providers['opencode-go']?.modelOverrides?.[fast]?.overrides?.option_specs?.reasoningLevel?.values)
@@ -1657,7 +1659,7 @@ test('OpenCode pay-as-you-go and OpenCode Go subscription build with native prot
     cacheRead: 0.26,
     cacheWrite: 0,
   })
-  expect(knowledge.models['deepseek/deepseek-v4.1-flash-1017']?.providers.opencode?.pricing?.busy).toEqual({
+  expect(consoleOffer?.pricing?.busy).toEqual({
     input: 0.3,
     output: 1.2,
     cacheRead: 0.006,
