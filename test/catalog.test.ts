@@ -323,8 +323,8 @@ describe('pidex-model-catalog', () => {
     const go = 'https://opencode.ai/inference/go/openai/v1'
     const qianwen = 'https://maas.qianwenaiapi.com/compatible-mode/v1'
     const cases = [
-      ['glm-5.4', go, ['low', 'high', 'max'], 'default', {}],
-      ['glm-5.4', go, ['low', 'high', 'max'], 'max', { reasoning_effort: 'max' }],
+      ['glm-5.4', go, ['default', 'low', 'high', 'max'], 'default', {}],
+      ['glm-5.4', go, ['default', 'low', 'high', 'max'], 'max', { reasoning_effort: 'max' }],
       ['minimax-m4', go, ['max', 'low', 'medium', 'high', 'xhigh'], 'xhigh', { reasoning_effort: 'xhigh' }],
       ['antdigital/ling-3.2-air', qianwen, ['enabled', 'disabled'], 'enabled', { enable_thinking: true }],
       ['antdigital/ling-3.2-air', qianwen, ['enabled', 'disabled'], 'off', { enable_thinking: false }],
@@ -1537,7 +1537,7 @@ test('OpenCode pay-as-you-go and OpenCode Go subscription build with native prot
     'https://opencode.ai/inference/go/v1',
     'https://opencode.ai/inference/go',
   ])
-  expect(Object.keys(opencodeGo.models)).toHaveLength(31)
+  expect(Object.keys(opencodeGo.models)).toHaveLength(33)
 
   // Free-tier (HTTP 403 outside OpenCode), retired, and non-chat models must be excluded.
   for (const excluded of [
@@ -1584,7 +1584,7 @@ test('OpenCode pay-as-you-go and OpenCode Go subscription build with native prot
   const ultraFast = 'deepseek-v4.1-flash-ultra-fast'
   const hy4Flash = 'hy4-flash'
   const muse = 'muse-ember-1.1'
-  const nativeOnly = new Set(['gpt-6.3-astra', fast, ultraFast, hy4Flash, muse])
+  const nativeOnly = new Set(['gpt-6.3-astra', fast, ultraFast, hy4Flash, muse, 'glm-5.4', 'step-5'])
   for (const [id, binding] of [...Object.entries(opencode.models), ...Object.entries(opencodeGo.models)]) {
     expect(binding.baseUrl).toBeUndefined()
     expect(binding.supportedProtocols).toHaveLength(nativeOnly.has(id) ? 1 : id === 'minimax-m4' ? 2 : 4)
@@ -1599,6 +1599,24 @@ test('OpenCode pay-as-you-go and OpenCode Go subscription build with native prot
   })
   expect(opencode.models[muse]).toBeUndefined()
   expect(opencode.models['minimax-m4']).toBeUndefined()
+  const goChatModels = [
+    ['glm-5.4', 'zhipuai/glm-5.4', ['low', 'high', 'max']],
+    ['step-5', 'stepfun/step-5', ['low', 'medium', 'high', 'xhigh', 'max']],
+  ] as const
+  for (const [id, modelRef, efforts] of goChatModels) {
+    expect(opencodeGo.models[id]).toMatchObject({
+      modelRef,
+      supportedProtocols: ['openai-completions'],
+    })
+    expect(opencode.models[id]).toBeUndefined()
+    expect(knowledge.models[modelRef]?.providers['opencode-go']).toMatchObject({
+      pricing: { billingMode: 'subscription' },
+      overrides: { option_specs: { reasoningLevel: { values: ['default', ...efforts] } } },
+    })
+    expect(legacy.providers['opencode-go']?.models[id]?.reasoning_options)
+      .toEqual([{ type: 'effort', values: [...efforts] }])
+  }
+  expect(opencodeGo.models['step-5-preview']?.modelRef).toBe('stepfun/step-5-preview')
   expect(knowledge.models['meta/muse-ember-1.1']?.providers['opencode-go']).toMatchObject({
     overrides: { limit: { output: 270_000 } },
     pricing: { billingMode: 'subscription' },

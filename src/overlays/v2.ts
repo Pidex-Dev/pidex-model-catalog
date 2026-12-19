@@ -8,7 +8,9 @@ import {
   DEEPSEEK_FLASH_FAST_LEVELS,
   HY4_FLASH_LEVELS,
   MUSE_EMBER_11_LEVELS,
+  OPENCODE_GO_GLM_54_LEVELS,
   OPENCODE_GO_M4_LEVELS,
+  OPENCODE_GO_STEP_5_LEVELS,
   opencodeGoOverlay,
   opencodeOverlay,
 } from './providers/opencode'
@@ -306,7 +308,7 @@ export const catalogOptionRules = [
     baseUrlMatch: OPENCODE_GO_OPENAI_ENDPOINT,
     optionSpecs: {
       reasoningLevel: {
-        values: ['default', 'low', 'medium', 'high', 'xhigh', 'max'],
+        values: OPENCODE_GO_STEP_5_LEVELS,
         map: FIVE_LEVEL_CHAT_EFFORT,
       },
     },
@@ -317,7 +319,7 @@ export const catalogOptionRules = [
     baseUrlMatch: OPENCODE_GO_OPENAI_ENDPOINT,
     optionSpecs: {
       reasoningLevel: {
-        values: ['low', 'high', 'max'],
+        values: OPENCODE_GO_GLM_54_LEVELS,
         map: THREE_LEVEL_CHAT_EFFORT,
       },
     },
@@ -727,9 +729,11 @@ export const providerRules: Readonly<
     supportedProtocols: {
       ...opencodeProtocolsFor(opencodeGoOverlay),
       'deepseek-v4.1-flash-fast': ['openai-completions'],
+        'glm-5.4': ['openai-completions'],
       'hy4-flash': ['openai-completions'],
       'minimax-m4': ['openai-completions', 'anthropic-messages'],
       'muse-ember-1.1': ['openai-responses'],
+        'step-5': ['openai-completions'],
     },
   },
   'qianwen-cn': {
