@@ -22,6 +22,10 @@ export const DEEPSEEK_FLASH_FAST_LEVELS = ['default', ...DEEPSEEK_FLASH_EFFORTS]
 export const HY4_FLASH_LEVELS = ['default', ...HY4_FLASH_EFFORTS]
 const MUSE_EMBER_11_EFFORTS = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max']
 export const MUSE_EMBER_11_LEVELS = ['default', ...MUSE_EMBER_11_EFFORTS]
+const GLM_54_EFFORTS = ['low', 'high', 'max']
+export const OPENCODE_GO_GLM_54_LEVELS = ['default', ...GLM_54_EFFORTS]
+const STEP_5_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max']
+export const OPENCODE_GO_STEP_5_LEVELS = ['default', ...STEP_5_EFFORTS]
 export const OPENCODE_GO_M4_LEVELS = ['max', 'low', 'medium', 'high', 'xhigh']
 
 const deepseekFlashFastFacts: ModelFactsPatch = {
@@ -808,7 +812,7 @@ export const opencodeOverlay: ProviderOverlay = {
  * - https://opencode.ai/inference/go/v1/models (captured 2026-11-25)
  *
  * Conventions:
- * - Only paid Go-tier chat models callable from external clients are included (27 models);
+ * - Only paid Go-tier chat models callable from external clients are included;
  *   OpenCode-only free models (`beam-free`, `hy4-flash-free`, `iceman-contributor-free`,
  *   `hungerg-free`) and non-chat models (decision, embedding) are excluded.
  * - Go draws from a monthly subscription allowance rather than pay-as-you-go credits, so V1 cash
@@ -869,6 +873,17 @@ export const opencodeGoOverlay: ProviderOverlay = {
         interleaved: { field: 'reasoning_content' },
         reasoning_options: [{ type: 'effort', values: ['low', 'high', 'max'] }],
       }),
+    // https://opencode.ai/inference/go/v1/models
+    'glm-5.4': goModel('openai-completions', {
+      canonical_model_id: 'zhipuai/glm-5.4',
+      name: 'GLM-5.4',
+      limit: { context: 1_000_000, output: 131_072 },
+      modalities: { input: ['text', 'image', 'pdf'], output: ['text'] },
+      tool_call: true,
+      interleaved: { field: 'reasoning_content' },
+      reasoning_options: [{ type: 'effort', values: GLM_54_EFFORTS }],
+      option_specs: { reasoningLevel: { values: OPENCODE_GO_GLM_54_LEVELS } },
+    }),
     'gpt-5.6-luna': goModel('openai-responses', {
         canonical_model_id: 'openai/gpt-5.6-luna',
         limit: { context: 1_050_000, input: 922_000, output: 128_000 },
@@ -1054,6 +1069,17 @@ export const opencodeGoOverlay: ProviderOverlay = {
           { type: 'budget_tokens', max: 262144 },
         ],
       }),
+    // https://opencode.ai/inference/go/v1/models
+    'step-5': goModel('openai-completions', {
+      canonical_model_id: 'stepfun/step-5',
+      name: 'Step 5',
+      limit: { context: 1_000_000, input: 1_000_000, output: 65_536 },
+      modalities: { input: ['text', 'image', 'video'], output: ['text'] },
+      tool_call: true,
+      interleaved: { field: 'reasoning_content' },
+      reasoning_options: [{ type: 'effort', values: STEP_5_EFFORTS }],
+      option_specs: { reasoningLevel: { values: OPENCODE_GO_STEP_5_LEVELS } },
+    }),
     'step-5-preview': goModel('openai-completions', {
         canonical_model_id: 'stepfun/step-5-preview',
         limit: { context: 1_000_000, input: 1_000_000, output: 65536 },
