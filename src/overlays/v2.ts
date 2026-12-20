@@ -6,7 +6,9 @@ import { minimaxM3OptionSpecs } from './providers/minimax'
 import { GPT_63_ASTRA_DEFAULT_OPTION } from './providers/openai'
 import {
   DEEPSEEK_FLASH_FAST_LEVELS,
+  GLM_53_FAST_LEVELS,
   HY4_FLASH_LEVELS,
+  KIMI_K31_FAST_LEVELS,
   MUSE_EMBER_11_LEVELS,
   OPENCODE_GO_GLM_54_LEVELS,
   OPENCODE_GO_M4_LEVELS,
@@ -92,6 +94,7 @@ const THREE_LEVEL_CHAT_EFFORT = `reasoningLevel == "low" || reasoningLevel == "h
 const RESPONSES_AND_CHAT = ['openai-responses', 'openai-completions'] as const
 
 const QIANWEN_PAYGO_OPENAI_ENDPOINT = 'https://maas\\.qianwenaiapi\\.com/compatible-mode/v1/?'
+const OPENCODE_OPENAI_ENDPOINT = 'https://opencode\\.ai/inference/openai/v1/?'
 const OPENCODE_GO_OPENAI_ENDPOINT = 'https://opencode\\.ai/inference/go/openai/v1/?'
 const QWENCLOUD_PAYGO_HOST =
   'https://(?:(?:ap-southeast-1|cn-beijing|eu-central-1|cn-hongkong|ap-northeast-1|us-east-1)\\.)?maas\\.qwencloudapi\\.com'
@@ -349,13 +352,29 @@ export const catalogOptionRules = [
   {
     modelMatch: 'muse-ember-1\\.1',
     apiTypeMatch: 'openai-responses',
-    baseUrlMatch: OPENCODE_GO_OPENAI_ENDPOINT,
+    baseUrlMatch: `(?:${OPENCODE_OPENAI_ENDPOINT}|${OPENCODE_GO_OPENAI_ENDPOINT})`,
     optionSpecs: {
       reasoningLevel: {
         values: MUSE_EMBER_11_LEVELS,
         map: `reasoningLevel == "minimal" || ${FIVE_LEVEL_EFFORT}
           ? {"reasoning": {"effort": reasoningLevel}} : {}`,
       },
+    },
+  },
+  {
+    modelMatch: 'glm-5\\.3-fast',
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: OPENCODE_OPENAI_ENDPOINT,
+    optionSpecs: {
+      reasoningLevel: { values: GLM_53_FAST_LEVELS, map: THREE_LEVEL_CHAT_EFFORT },
+    },
+  },
+  {
+    modelMatch: 'kimi-k3\\.1-pro-fast',
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: OPENCODE_OPENAI_ENDPOINT,
+    optionSpecs: {
+      reasoningLevel: { values: KIMI_K31_FAST_LEVELS, map: THREE_LEVEL_CHAT_EFFORT },
     },
   },
   {
@@ -719,7 +738,10 @@ export const providerRules: Readonly<
       ...opencodeProtocolsFor(opencodeOverlay),
       'deepseek-v4.1-flash-fast': ['openai-completions'],
       'deepseek-v4.1-flash-ultra-fast': ['openai-completions'],
+      'glm-5.3-fast': ['openai-completions'],
       'gpt-6.3-astra': ['openai-responses'],
+      'kimi-k3.1-pro-fast': ['openai-completions'],
+      'muse-ember-1.1': ['openai-responses'],
     },
   },
   'opencode-go': {
