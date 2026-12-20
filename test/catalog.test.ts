@@ -249,7 +249,7 @@ describe('pidex-model-catalog', () => {
     }
   })
 
-  test('maps OpenCode Go Muse Ember Responses and MiniMax M4 Messages independently', () => {
+  test('maps OpenCode Muse Ember Responses and Go MiniMax M4 Messages independently', () => {
     const cases = [
       {
         pattern: 'muse-ember-1\\.1',
@@ -270,7 +270,7 @@ describe('pidex-model-catalog', () => {
       const rule = catalogOptionRules.find((r) => r.modelMatch === pattern && r.apiTypeMatch === api)!
       const endpoint = new RegExp('^(?:' + rule.baseUrlMatch + ')$')
       expect(endpoint.test('https://opencode.ai/inference/go' + path)).toBe(true)
-      expect(endpoint.test('https://opencode.ai/inference' + path)).toBe(false)
+      expect(endpoint.test('https://opencode.ai/inference' + path)).toBe(field === 'reasoning')
       const spec = rule.optionSpecs.reasoningLevel
       expect('values' in spec ? spec.values : undefined).toEqual(levels)
       const map = compileModelOptionMap(spec.map, 'reasoningLevel')
@@ -279,6 +279,26 @@ describe('pidex-model-catalog', () => {
       }
       expect(map.evaluate('default')).toEqual({})
       expect(map.evaluate('none')).toEqual({})
+    }
+  })
+
+  test('scopes the two Console Fast effort maps to their exact Chat model IDs', () => {
+    const cases = [
+      ['glm-5\\.3-fast', 'glm-5.3', ['default', 'low', 'high', 'max']],
+      ['kimi-k3\\.1-pro-fast', 'kimi-k3.1-pro', ['max', 'low', 'high']],
+    ] as const
+    for (const [pattern, baseId, levels] of cases) {
+      const rule = catalogOptionRules.find((candidate) => candidate.modelMatch === pattern)!
+      expect(rule.apiTypeMatch).toBe('openai-completions')
+      expect(new RegExp('^(?:' + pattern + ')$').test(baseId)).toBe(false)
+      const endpoint = new RegExp('^(?:' + rule.baseUrlMatch + ')$')
+      expect(endpoint.test('https://opencode.ai/inference/openai/v1')).toBe(true)
+      expect(endpoint.test('https://opencode.ai/inference/go/openai/v1')).toBe(false)
+      const spec = rule.optionSpecs.reasoningLevel
+      expect('values' in spec ? spec.values : undefined).toEqual([...levels])
+      const map = compileModelOptionMap(spec.map, 'reasoningLevel')
+      for (const level of ['low', 'high', 'max']) expect(map.evaluate(level)).toEqual({ reasoning_effort: level })
+      for (const level of ['default', 'none', 'off', 'medium', 'xhigh']) expect(map.evaluate(level)).toEqual({})
     }
   })
 
@@ -1521,7 +1541,7 @@ test('OpenCode pay-as-you-go and OpenCode Go subscription build with native prot
     'https://opencode.ai/inference/v1',
     'https://opencode.ai/inference',
   ])
-  expect(Object.keys(opencode.models)).toHaveLength(76)
+  expect(Object.keys(opencode.models)).toHaveLength(79)
 
   expect(opencodeGo.marketVisible).toBe(true)
   expect(opencodeGo.name).toBe('OpenCode Go')
@@ -1584,21 +1604,44 @@ test('OpenCode pay-as-you-go and OpenCode Go subscription build with native prot
   const ultraFast = 'deepseek-v4.1-flash-ultra-fast'
   const hy4Flash = 'hy4-flash'
   const muse = 'muse-ember-1.1'
-  const nativeOnly = new Set(['gpt-6.3-astra', fast, ultraFast, hy4Flash, muse, 'glm-5.4', 'step-5'])
+  const glmFast = 'glm-5.3-fast'
+  const kimiFast = 'kimi-k3.1-pro-fast'
+  const nativeOnly = new Set(['gpt-6.3-astra', fast, ultraFast, hy4Flash, muse, 'glm-5.4', 'step-5', glmFast, kimiFast])
   for (const [id, binding] of [...Object.entries(opencode.models), ...Object.entries(opencodeGo.models)]) {
     expect(binding.baseUrl).toBeUndefined()
     expect(binding.supportedProtocols).toHaveLength(nativeOnly.has(id) ? 1 : id === 'minimax-m4' ? 2 : 4)
   }
-  expect(opencodeGo.models[muse]).toMatchObject({
+  const museBinding = {
     modelRef: 'meta/muse-ember-1.1',
     supportedProtocols: ['openai-responses'],
-  })
+  }
+  expect(opencodeGo.models[muse]).toMatchObject(museBinding)
+  expect(opencode.models[muse]).toMatchObject(museBinding)
   expect(opencodeGo.models['minimax-m4']).toMatchObject({
     modelRef: 'minimax/minimax-m4',
     supportedProtocols: ['openai-completions', 'anthropic-messages'],
   })
-  expect(opencode.models[muse]).toBeUndefined()
   expect(opencode.models['minimax-m4']).toBeUndefined()
+  const consoleFastModels = [
+    [glmFast, 'zhipuai/glm-5.3', 'glm-5.3', { input: 2.8, output: 8.8, cacheRead: 0.52, cacheWrite: 0 },
+      ['default', 'low', 'high', 'max']],
+    [kimiFast, 'moonshotai/kimi-k3.1-pro', 'kimi-k3.1-pro', { input: 4, output: 20, cacheRead: 0.4, cacheWrite: 4 },
+      ['max', 'low', 'high']],
+  ] as const
+  for (const [id, modelRef, standardId, busy, values] of consoleFastModels) {
+    expect(opencode.models[id]).toMatchObject({ modelRef, supportedProtocols: ['openai-completions'] })
+    const offer = knowledge.models[modelRef]?.providers.opencode
+    expect(offer?.providerModelId).toBe(standardId)
+    expect(offer?.modelOverrides?.[id]).toMatchObject({
+      overrides: { option_specs: { reasoningLevel: { values } } },
+      pricing: { busy },
+    })
+    expect(opencodeGo.models[id]).toBeUndefined()
+  }
+  expect(legacy.providers.opencode?.models[glmFast]?.reasoning_options)
+    .toEqual([{ type: 'effort', values: ['low', 'high', 'max'] }])
+  expect(legacy.providers.opencode?.models[kimiFast]?.reasoning_options)
+    .toEqual([{ type: 'effort', values: ['low', 'high', 'max'], default: 'max' }])
   const goChatModels = [
     ['glm-5.4', 'zhipuai/glm-5.4', ['low', 'high', 'max']],
     ['step-5', 'stepfun/step-5', ['low', 'medium', 'high', 'xhigh', 'max']],
@@ -1620,6 +1663,10 @@ test('OpenCode pay-as-you-go and OpenCode Go subscription build with native prot
   expect(knowledge.models['meta/muse-ember-1.1']?.providers['opencode-go']).toMatchObject({
     overrides: { limit: { output: 270_000 } },
     pricing: { billingMode: 'subscription' },
+  })
+  expect(knowledge.models['meta/muse-ember-1.1']?.providers.opencode).toMatchObject({
+    overrides: { option_specs: { reasoningLevel: { values: ['default', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] } } },
+    pricing: { busy: { input: 0.07, output: 0.35, cacheRead: 0.002, cacheWrite: 0 } },
   })
   expect(opencode.models[ultraFast]).toMatchObject({
     modelRef: 'deepseek/deepseek-v4.1-flash-1214',
