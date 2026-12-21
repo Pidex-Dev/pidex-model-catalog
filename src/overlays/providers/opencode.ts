@@ -22,8 +22,8 @@ export const DEEPSEEK_FLASH_FAST_LEVELS = ['default', ...DEEPSEEK_FLASH_EFFORTS]
 export const HY4_FLASH_LEVELS = ['default', ...HY4_FLASH_EFFORTS]
 const MUSE_EMBER_11_EFFORTS = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max']
 export const MUSE_EMBER_11_LEVELS = ['default', ...MUSE_EMBER_11_EFFORTS]
-const CONSOLE_FAST_CHAT_EFFORTS = ['low', 'high', 'max']
-export const GLM_53_FAST_LEVELS = ['default', ...CONSOLE_FAST_CHAT_EFFORTS]
+const OPENCODE_FAST_CHAT_EFFORTS = ['low', 'high', 'max']
+export const GLM_53_FAST_LEVELS = ['default', ...OPENCODE_FAST_CHAT_EFFORTS]
 export const KIMI_K31_FAST_LEVELS = ['max', 'low', 'high']
 const GLM_54_EFFORTS = ['low', 'high', 'max']
 export const OPENCODE_GO_GLM_54_LEVELS = ['default', ...GLM_54_EFFORTS]
@@ -38,6 +38,28 @@ const deepseekFlashFastFacts: ModelFactsPatch = {
   interleaved: { field: 'reasoning_content' },
   reasoning_options: [{ type: 'effort', values: DEEPSEEK_FLASH_EFFORTS }],
   option_specs: { reasoningLevel: { values: DEEPSEEK_FLASH_FAST_LEVELS } },
+}
+
+const glm53FastFacts: ModelFactsPatch = {
+  canonical_model_id: 'zhipuai/glm-5.3',
+  name: 'GLM-5.3 Fast',
+  limit: { context: 1_000_000, output: 131_072 },
+  modalities: { input: ['text'], output: ['text'] },
+  tool_call: true,
+  interleaved: { field: 'reasoning_content' },
+  reasoning_options: [{ type: 'effort', values: OPENCODE_FAST_CHAT_EFFORTS }],
+  option_specs: { reasoningLevel: { values: GLM_53_FAST_LEVELS } },
+}
+
+const kimiK31FastFacts: ModelFactsPatch = {
+  canonical_model_id: 'moonshotai/kimi-k3.1-pro',
+  name: 'Kimi K3.1 Pro Fast',
+  limit: { context: 1_048_576, output: 1_048_576 },
+  modalities: { input: ['text', 'image', 'video'], output: ['text'] },
+  tool_call: true,
+  interleaved: { field: 'reasoning_content' },
+  reasoning_options: [{ type: 'effort', values: OPENCODE_FAST_CHAT_EFFORTS, default: 'max' }],
+  option_specs: { reasoningLevel: { values: KIMI_K31_FAST_LEVELS } },
 }
 
 const museEmber11Facts: ModelFactsPatch = {
@@ -318,16 +340,7 @@ export const opencodeOverlay: ProviderOverlay = {
         reasoning_options: [{ type: 'effort', values: ['low', 'high', 'max'] }],
       }),
     // https://opencode.ai/inference/v1/models
-    'glm-5.3-fast': paygModel('openai-completions', { input: 2.8, output: 8.8, cacheRead: 0.52, cacheWrite: 0 }, {
-      canonical_model_id: 'zhipuai/glm-5.3',
-      name: 'GLM-5.3 Fast',
-      limit: { context: 1_000_000, output: 131_072 },
-      modalities: { input: ['text'], output: ['text'] },
-      tool_call: true,
-      interleaved: { field: 'reasoning_content' },
-      reasoning_options: [{ type: 'effort', values: CONSOLE_FAST_CHAT_EFFORTS }],
-      option_specs: { reasoningLevel: { values: GLM_53_FAST_LEVELS } },
-    }),
+    'glm-5.3-fast': paygModel('openai-completions', { input: 2.8, output: 8.8, cacheRead: 0.52, cacheWrite: 0 }, glm53FastFacts),
     'glm-5.3-flash': paygModel('openai-completions', { input: 0.15, output: 0.5, cacheRead: 0.03, cacheWrite: 0 }, {
         canonical_model_id: 'zhipuai/glm-5.3-flash',
         limit: { context: 1_000_000, output: 131072 },
@@ -733,16 +746,7 @@ export const opencodeOverlay: ProviderOverlay = {
         reasoning_options: [{ type: 'effort', values: ['low', 'high', 'max'], default: 'max' }],
       }),
     // https://opencode.ai/inference/v1/models
-    'kimi-k3.1-pro-fast': paygModel('openai-completions', { input: 4, output: 20, cacheRead: 0.4, cacheWrite: 4 }, {
-      canonical_model_id: 'moonshotai/kimi-k3.1-pro',
-      name: 'Kimi K3.1 Pro Fast',
-      limit: { context: 1_048_576, output: 1_048_576 },
-      modalities: { input: ['text', 'image', 'video'], output: ['text'] },
-      tool_call: true,
-      interleaved: { field: 'reasoning_content' },
-      reasoning_options: [{ type: 'effort', values: CONSOLE_FAST_CHAT_EFFORTS, default: 'max' }],
-      option_specs: { reasoningLevel: { values: KIMI_K31_FAST_LEVELS } },
-    }),
+    'kimi-k3.1-pro-fast': paygModel('openai-completions', { input: 4, output: 20, cacheRead: 0.4, cacheWrite: 4 }, kimiK31FastFacts),
     'minimax-m2.5': paygModel('openai-completions', { input: 0.3, output: 1.2, cacheRead: 0.06, cacheWrite: 0 }, {
         canonical_model_id: 'minimax/MiniMax-M2.5',
         limit: { context: 204800, output: 131072 },
@@ -905,6 +909,8 @@ export const opencodeGoOverlay: ProviderOverlay = {
         interleaved: { field: 'reasoning_content' },
         reasoning_options: [{ type: 'effort', values: ['low', 'high', 'max'] }],
       }),
+    // https://opencode.ai/inference/go/v1/models
+    'glm-5.3-fast': goModel('openai-completions', glm53FastFacts),
     'glm-5.3-flash': goModel('openai-completions', {
         canonical_model_id: 'zhipuai/glm-5.3-flash',
         limit: { context: 1_000_000, output: 131072 },
@@ -996,6 +1002,8 @@ export const opencodeGoOverlay: ProviderOverlay = {
         interleaved: { field: 'reasoning_content' },
         reasoning_options: [{ type: 'effort', values: ['low', 'high', 'max'], default: 'max' }],
       }),
+    // https://opencode.ai/inference/go/v1/models
+    'kimi-k3.1-pro-fast': goModel('openai-completions', kimiK31FastFacts),
     'longcat-2.5': goModel('openai-completions', {
         canonical_model_id: 'meituan/longcat-2.5',
         limit: { context: 1_000_000, output: 262144 },

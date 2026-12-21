@@ -96,6 +96,7 @@ const RESPONSES_AND_CHAT = ['openai-responses', 'openai-completions'] as const
 const QIANWEN_PAYGO_OPENAI_ENDPOINT = 'https://maas\\.qianwenaiapi\\.com/compatible-mode/v1/?'
 const OPENCODE_OPENAI_ENDPOINT = 'https://opencode\\.ai/inference/openai/v1/?'
 const OPENCODE_GO_OPENAI_ENDPOINT = 'https://opencode\\.ai/inference/go/openai/v1/?'
+const OPENCODE_OPENAI_ENDPOINTS = `(?:${OPENCODE_OPENAI_ENDPOINT}|${OPENCODE_GO_OPENAI_ENDPOINT})`
 const QWENCLOUD_PAYGO_HOST =
   'https://(?:(?:ap-southeast-1|cn-beijing|eu-central-1|cn-hongkong|ap-northeast-1|us-east-1)\\.)?maas\\.qwencloudapi\\.com'
 const QWEN_PAYGO_OPENAI_ENDPOINT =
@@ -352,7 +353,7 @@ export const catalogOptionRules = [
   {
     modelMatch: 'muse-ember-1\\.1',
     apiTypeMatch: 'openai-responses',
-    baseUrlMatch: `(?:${OPENCODE_OPENAI_ENDPOINT}|${OPENCODE_GO_OPENAI_ENDPOINT})`,
+    baseUrlMatch: OPENCODE_OPENAI_ENDPOINTS,
     optionSpecs: {
       reasoningLevel: {
         values: MUSE_EMBER_11_LEVELS,
@@ -364,7 +365,7 @@ export const catalogOptionRules = [
   {
     modelMatch: 'glm-5\\.3-fast',
     apiTypeMatch: 'openai-completions',
-    baseUrlMatch: OPENCODE_OPENAI_ENDPOINT,
+    baseUrlMatch: OPENCODE_OPENAI_ENDPOINTS,
     optionSpecs: {
       reasoningLevel: { values: GLM_53_FAST_LEVELS, map: THREE_LEVEL_CHAT_EFFORT },
     },
@@ -372,7 +373,7 @@ export const catalogOptionRules = [
   {
     modelMatch: 'kimi-k3\\.1-pro-fast',
     apiTypeMatch: 'openai-completions',
-    baseUrlMatch: OPENCODE_OPENAI_ENDPOINT,
+    baseUrlMatch: OPENCODE_OPENAI_ENDPOINTS,
     optionSpecs: {
       reasoningLevel: { values: KIMI_K31_FAST_LEVELS, map: THREE_LEVEL_CHAT_EFFORT },
     },
@@ -751,8 +752,10 @@ export const providerRules: Readonly<
     supportedProtocols: {
       ...opencodeProtocolsFor(opencodeGoOverlay),
       'deepseek-v4.1-flash-fast': ['openai-completions'],
+      'glm-5.3-fast': ['openai-completions'],
         'glm-5.4': ['openai-completions'],
       'hy4-flash': ['openai-completions'],
+      'kimi-k3.1-pro-fast': ['openai-completions'],
       'minimax-m4': ['openai-completions', 'anthropic-messages'],
       'muse-ember-1.1': ['openai-responses'],
         'step-5': ['openai-completions'],
