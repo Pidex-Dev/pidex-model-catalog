@@ -282,7 +282,7 @@ describe('pidex-model-catalog', () => {
     }
   })
 
-  test('scopes the two Console Fast effort maps to their exact Chat model IDs', () => {
+  test('scopes the two OpenCode Fast effort maps to their exact Chat model IDs', () => {
     const cases = [
       ['glm-5\\.3-fast', 'glm-5.3', ['default', 'low', 'high', 'max']],
       ['kimi-k3\\.1-pro-fast', 'kimi-k3.1-pro', ['max', 'low', 'high']],
@@ -293,7 +293,8 @@ describe('pidex-model-catalog', () => {
       expect(new RegExp('^(?:' + pattern + ')$').test(baseId)).toBe(false)
       const endpoint = new RegExp('^(?:' + rule.baseUrlMatch + ')$')
       expect(endpoint.test('https://opencode.ai/inference/openai/v1')).toBe(true)
-      expect(endpoint.test('https://opencode.ai/inference/go/openai/v1')).toBe(false)
+      expect(endpoint.test('https://opencode.ai/inference/go/openai/v1')).toBe(true)
+      expect(endpoint.test('https://relay.example/v1')).toBe(false)
       const spec = rule.optionSpecs.reasoningLevel
       expect('values' in spec ? spec.values : undefined).toEqual([...levels])
       const map = compileModelOptionMap(spec.map, 'reasoningLevel')
@@ -1557,7 +1558,7 @@ test('OpenCode pay-as-you-go and OpenCode Go subscription build with native prot
     'https://opencode.ai/inference/go/v1',
     'https://opencode.ai/inference/go',
   ])
-  expect(Object.keys(opencodeGo.models)).toHaveLength(33)
+  expect(Object.keys(opencodeGo.models)).toHaveLength(35)
 
   // Free-tier (HTTP 403 outside OpenCode), retired, and non-chat models must be excluded.
   for (const excluded of [
@@ -1622,21 +1623,29 @@ test('OpenCode pay-as-you-go and OpenCode Go subscription build with native prot
     supportedProtocols: ['openai-completions', 'anthropic-messages'],
   })
   expect(opencode.models['minimax-m4']).toBeUndefined()
-  const consoleFastModels = [
+  const openCodeFastModels = [
     [glmFast, 'zhipuai/glm-5.3', 'glm-5.3', { input: 2.8, output: 8.8, cacheRead: 0.52, cacheWrite: 0 },
       ['default', 'low', 'high', 'max']],
     [kimiFast, 'moonshotai/kimi-k3.1-pro', 'kimi-k3.1-pro', { input: 4, output: 20, cacheRead: 0.4, cacheWrite: 4 },
       ['max', 'low', 'high']],
   ] as const
-  for (const [id, modelRef, standardId, busy, values] of consoleFastModels) {
-    expect(opencode.models[id]).toMatchObject({ modelRef, supportedProtocols: ['openai-completions'] })
-    const offer = knowledge.models[modelRef]?.providers.opencode
-    expect(offer?.providerModelId).toBe(standardId)
-    expect(offer?.modelOverrides?.[id]).toMatchObject({
+  for (const [id, modelRef, standardId, busy, values] of openCodeFastModels) {
+    const binding = { modelRef, supportedProtocols: ['openai-completions'] }
+    expect(opencode.models[id]).toMatchObject(binding)
+    expect(opencodeGo.models[id]).toMatchObject(binding)
+    const offers = knowledge.models[modelRef]?.providers
+    expect(offers?.opencode?.providerModelId).toBe(standardId)
+    expect(offers?.opencode?.modelOverrides?.[id]).toMatchObject({
       overrides: { option_specs: { reasoningLevel: { values } } },
       pricing: { busy },
     })
-    expect(opencodeGo.models[id]).toBeUndefined()
+    const goOffer = offers?.['opencode-go']
+    expect(goOffer?.providerModelId).toBe(standardId)
+    expect(goOffer?.pricing?.billingMode).toBe('subscription')
+    expect(goOffer?.modelOverrides?.[id]?.overrides?.option_specs?.reasoningLevel?.values).toEqual([...values])
+    expect(goOffer?.modelOverrides?.[id]?.pricing?.busy).toBeUndefined()
+    expect(legacy.providers['opencode-go']?.models[id]?.reasoning_options)
+      .toEqual(legacy.providers.opencode?.models[id]?.reasoning_options)
   }
   expect(legacy.providers.opencode?.models[glmFast]?.reasoning_options)
     .toEqual([{ type: 'effort', values: ['low', 'high', 'max'] }])
