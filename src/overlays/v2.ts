@@ -7,7 +7,7 @@ import { GPT_63_ASTRA_DEFAULT_OPTION } from './providers/openai'
 import {
   DEEPSEEK_FLASH_FAST_LEVELS,
   GLM_53_FAST_LEVELS,
-  HY4_FLASH_LEVELS,
+  HY4_LEVELS,
   KIMI_K31_FAST_LEVELS,
   MUSE_EMBER_11_LEVELS,
   OPENCODE_GO_GLM_54_LEVELS,
@@ -91,6 +91,9 @@ const FIVE_LEVEL_EFFORT = `reasoningLevel == "low" || reasoningLevel == "medium"
 const FIVE_LEVEL_CHAT_EFFORT = `${FIVE_LEVEL_EFFORT} ? {"reasoning_effort": reasoningLevel} : {}`
 const THREE_LEVEL_CHAT_EFFORT = `reasoningLevel == "low" || reasoningLevel == "high" || reasoningLevel == "max"
   ? {"reasoning_effort": reasoningLevel} : {}`
+const HY4_CHAT_EFFORT = `reasoningLevel == "none" || reasoningLevel == "off" || reasoningLevel == "disabled"
+  ? {"reasoning_effort": "none"}
+  : reasoningLevel == "high" || reasoningLevel == "enabled" ? {"reasoning_effort": "high"} : {}`
 const RESPONSES_AND_CHAT = ['openai-responses', 'openai-completions'] as const
 
 const QIANWEN_PAYGO_OPENAI_ENDPOINT = 'https://maas\\.qianwenaiapi\\.com/compatible-mode/v1/?'
@@ -400,22 +403,25 @@ export const catalogOptionRules = [
     baseUrlMatch: OPENCODE_GO_OPENAI_ENDPOINT,
     optionSpecs: {
       reasoningLevel: {
-        values: HY4_FLASH_LEVELS,
-        map: `reasoningLevel == "none" || reasoningLevel == "off" || reasoningLevel == "disabled"
-          ? {"reasoning_effort": "none"}
-          : reasoningLevel == "high" || reasoningLevel == "enabled" ? {"reasoning_effort": "high"} : {}`,
+        values: HY4_LEVELS,
+        map: HY4_CHAT_EFFORT,
       },
     },
   },
   {
     modelMatch: 'hy4',
     apiTypeMatch: 'openai-completions',
-    baseUrlMatch: OPENCODE_GO_OPENAI_ENDPOINT,
+    baseUrlMatch: OPENCODE_OPENAI_ENDPOINTS,
     optionSpecs: {
-      reasoningLevel: {
-        map: `{"reasoning_effort": reasoningLevel == "disabled" || reasoningLevel == "off" ? "none"
-          : reasoningLevel == "enabled" ? "high" : reasoningLevel}`,
-      },
+      reasoningLevel: { map: HY4_CHAT_EFFORT },
+    },
+  },
+  {
+    modelMatch: 'minimax-m3\\.1-flash',
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: OPENCODE_OPENAI_ENDPOINTS,
+    optionSpecs: {
+      reasoningLevel: { map: FIVE_LEVEL_CHAT_EFFORT },
     },
   },
   {
@@ -741,7 +747,9 @@ export const providerRules: Readonly<
       'deepseek-v4.1-flash-ultra-fast': ['openai-completions'],
       'glm-5.3-fast': ['openai-completions'],
       'gpt-6.3-astra': ['openai-responses'],
+      'hy4': ['openai-completions'],
       'kimi-k3.1-pro-fast': ['openai-completions'],
+      'minimax-m3.1-flash': ['openai-completions'],
       'muse-ember-1.1': ['openai-responses'],
     },
   },

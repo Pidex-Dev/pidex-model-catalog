@@ -17,9 +17,10 @@ const ZERO_CASH_COST = {
 } as const
 
 const DEEPSEEK_FLASH_EFFORTS = ['low', 'high', 'max']
-const HY4_FLASH_EFFORTS = ['none', 'high']
+const HY4_EFFORTS = ['none', 'high']
 export const DEEPSEEK_FLASH_FAST_LEVELS = ['default', ...DEEPSEEK_FLASH_EFFORTS]
-export const HY4_FLASH_LEVELS = ['default', ...HY4_FLASH_EFFORTS]
+export const HY4_LEVELS = ['default', ...HY4_EFFORTS]
+const MINIMAX_M31_FLASH_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max']
 const MUSE_EMBER_11_EFFORTS = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max']
 export const MUSE_EMBER_11_LEVELS = ['default', ...MUSE_EMBER_11_EFFORTS]
 const OPENCODE_FAST_CHAT_EFFORTS = ['low', 'high', 'max']
@@ -71,6 +72,26 @@ const museEmber11Facts: ModelFactsPatch = {
   thinking_level_map: { off: null },
   reasoning_options: [{ type: 'effort', values: MUSE_EMBER_11_EFFORTS }],
   option_specs: { reasoningLevel: { values: MUSE_EMBER_11_LEVELS } },
+}
+
+const hy4Facts: ModelFactsPatch = {
+  canonical_model_id: 'tencent/hy4',
+  name: 'Hy4',
+  limit: { context: 1_048_576, input: 983_040, output: 65_536 },
+  modalities: { input: ['text', 'image'], output: ['text'] },
+  tool_call: true,
+  interleaved: { field: 'reasoning_content' },
+  reasoning_options: [{ type: 'effort', values: HY4_EFFORTS }],
+}
+
+const minimaxM31FlashFacts: ModelFactsPatch = {
+  canonical_model_id: 'minimax/MiniMax-M3.1-Flash',
+  name: 'MiniMax M3.1 Flash',
+  limit: { context: 1_000_000, output: 524_288 },
+  modalities: { input: ['text', 'image', 'video'], output: ['text'] },
+  tool_call: true,
+  interleaved: { field: 'reasoning_content' },
+  reasoning_options: [{ type: 'effort', values: MINIMAX_M31_FLASH_EFFORTS }],
 }
 
 export const OPENCODE_PROTOCOL_ENDPOINTS: Readonly<Record<OpenCodeTextProtocol, string>> = {
@@ -718,6 +739,11 @@ export const opencodeOverlay: ProviderOverlay = {
         reasoning_options: [{ type: 'effort', values: ['low', 'medium', 'high', 'xhigh'] }],
       }),
     'grok-build-0.1': paygModel('openai-responses', { input: 1, output: 2, cacheRead: 0.2, cacheWrite: 0 }, { canonical_model_id: 'xai/grok-build-0.1', limit: { context: 256_000, output: 256_000 } }),
+    // https://opencode.ai/inference/v1/models
+    'hy4': paygModel('openai-completions', { input: 0.834, output: 2.501, cacheRead: 0.042, cacheWrite: 0 }, {
+      ...hy4Facts,
+      option_specs: { reasoningLevel: { values: HY4_LEVELS } },
+    }),
     'kimi-k2.7-code': paygModel('openai-completions', { input: 0.95, output: 4, cacheRead: 0.19, cacheWrite: 0 }, {
         canonical_model_id: 'moonshotai/kimi-k2.7-code',
         limit: { context: 262144, output: 262144 },
@@ -763,6 +789,11 @@ export const opencodeOverlay: ProviderOverlay = {
         interleaved: { field: 'reasoning_content' },
         reasoning_options: [{ type: 'toggle' }],
       }),
+    // https://opencode.ai/inference/v1/models
+    'minimax-m3.1-flash': paygModel('openai-completions', { input: 0.15, output: 0.6, cacheRead: 0.015, cacheWrite: 0.15 }, {
+      ...minimaxM31FlashFacts,
+      option_specs: { reasoningLevel: { values: ['default', ...MINIMAX_M31_FLASH_EFFORTS] } },
+    }),
     'mistral-large-4': paygModel('openai-completions', { input: 1.36, output: 4.18, cacheRead: 0.14, cacheWrite: 0 }, {
         canonical_model_id: 'mistral/mistral-large-4',
         limit: { context: 524288, output: 262144 },
@@ -949,8 +980,7 @@ export const opencodeGoOverlay: ProviderOverlay = {
         reasoning_options: [{ type: 'effort', values: ['none', 'low', 'high'] }],
       }),
     'hy4': goModel('openai-completions', {
-        canonical_model_id: 'tencent/hy4',
-        limit: { context: 1048576, input: 983040, output: 65536 },
+        ...hy4Facts,
         compat: {
           maxTokensField: 'max_tokens',
           supportsDeveloperRole: false,
@@ -958,7 +988,6 @@ export const opencodeGoOverlay: ProviderOverlay = {
           supportsStrictMode: true,
         },
         thinking_level_map: { high: 'high', low: null, max: null, medium: null, minimal: null, off: 'none', xhigh: null },
-        reasoning_options: [{ type: 'effort', values: ['none', 'high'] }],
       }),
     // https://opencode.ai/inference/go/v1/models
     'hy4-flash': goModel('openai-completions', {
@@ -968,8 +997,8 @@ export const opencodeGoOverlay: ProviderOverlay = {
       tool_call: true,
       interleaved: { field: 'reasoning_content' },
       thinking_level_map: { off: 'none', minimal: null, low: null, medium: null, high: 'high', xhigh: null, max: null },
-      reasoning_options: [{ type: 'effort', values: HY4_FLASH_EFFORTS }],
-      option_specs: { reasoningLevel: { values: HY4_FLASH_LEVELS } },
+      reasoning_options: [{ type: 'effort', values: HY4_EFFORTS }],
+      option_specs: { reasoningLevel: { values: HY4_LEVELS } },
     }),
     'hy4-preview': goModel('openai-completions', {
         canonical_model_id: 'tencent/hy4-preview',
@@ -1032,8 +1061,7 @@ export const opencodeGoOverlay: ProviderOverlay = {
         reasoning_options: [{ type: 'toggle' }],
       }),
     'minimax-m3.1-flash': goModel('openai-completions', {
-        canonical_model_id: 'minimax/MiniMax-M3.1-Flash',
-        limit: { context: 1_000_000, output: 512_000 },
+        ...minimaxM31FlashFacts,
         compat: {
           maxTokensField: 'max_tokens',
           supportsDeveloperRole: false,
@@ -1049,8 +1077,6 @@ export const opencodeGoOverlay: ProviderOverlay = {
           off: null,
           xhigh: 'xhigh',
         },
-        interleaved: { field: 'reasoning_content' },
-        reasoning_options: [{ type: 'effort', values: ['low', 'medium', 'high', 'xhigh', 'max'] }],
       }),
     // https://opencode.ai/inference/go/v1/models
     'minimax-m4': goModel('openai-completions', {
@@ -1117,18 +1143,5 @@ export const opencodeGoOverlay: ProviderOverlay = {
       reasoning_options: [{ type: 'effort', values: STEP_5_EFFORTS }],
       option_specs: { reasoningLevel: { values: OPENCODE_GO_STEP_5_LEVELS } },
     }),
-    'step-5-preview': goModel('openai-completions', {
-        canonical_model_id: 'stepfun/step-5-preview',
-        limit: { context: 1_000_000, input: 1_000_000, output: 65536 },
-        compat: {
-          maxTokensField: 'max_tokens',
-          supportsDeveloperRole: false,
-          supportsStore: false,
-          supportsStrictMode: true,
-        },
-        thinking_level_map: { high: 'high', low: 'low', max: null, medium: 'medium', minimal: null, off: null, xhigh: null },
-        interleaved: { field: 'reasoning_content' },
-        reasoning_options: [{ type: 'effort', values: ['low', 'medium', 'high'] }],
-      }),
   },
 }
