@@ -12,6 +12,14 @@ const XIAOMI_TOGGLE_REASONING = {
 }
 
 export const MODEL_OVERLAYS: ModelOverlayMap = {
+  'anthropic/claude-opus-5-6': {
+    name: 'Claude Opus 5.6',
+    reasoning: true,
+  },
+  'anthropic/claude-sonnet-5-6': {
+    name: 'Claude Sonnet 5.6',
+    reasoning: true,
+  },
   // The 1214 snapshot is offered through distinct OpenCode model IDs.
   'deepseek/deepseek-v4.1-flash-1214': {
     name: 'DeepSeek V4.1 Flash 1214',
@@ -25,6 +33,10 @@ export const MODEL_OVERLAYS: ModelOverlayMap = {
   },
   'minimax/MiniMax-M3.1-Flash': {
     limit: MINIMAX_M3_LIMIT,
+  },
+  'moonshotai/kimi-k3.2-flash': {
+    name: 'Kimi K3.2 Flash',
+    reasoning: true,
   },
   'openai/gpt-6.3-astra': {
     name: 'GPT-6.3 Astra',
