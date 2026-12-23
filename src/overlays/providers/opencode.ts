@@ -17,6 +17,8 @@ const ZERO_CASH_COST = {
 } as const
 
 const DEEPSEEK_FLASH_EFFORTS = ['low', 'high', 'max']
+const CLAUDE_56_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max']
+const KIMI_K32_FLASH_EFFORTS = ['low', 'high', 'max']
 const HY4_EFFORTS = ['none', 'high']
 export const DEEPSEEK_FLASH_FAST_LEVELS = ['default', ...DEEPSEEK_FLASH_EFFORTS]
 export const HY4_LEVELS = ['default', ...HY4_EFFORTS]
@@ -39,6 +41,17 @@ const deepseekFlashFastFacts: ModelFactsPatch = {
   interleaved: { field: 'reasoning_content' },
   reasoning_options: [{ type: 'effort', values: DEEPSEEK_FLASH_EFFORTS }],
   option_specs: { reasoningLevel: { values: DEEPSEEK_FLASH_FAST_LEVELS } },
+}
+
+const claude56Facts: ModelFactsPatch = {
+  limit: { context: 1_000_000, output: 128_000 },
+  modalities: { input: ['text', 'image', 'pdf'], output: ['text'] },
+  tool_call: true,
+  compat: { forceAdaptiveThinking: true },
+  // Omitting reasoning must not make the Messages adapter send thinking.type=disabled.
+  thinking_level_map: { off: null },
+  reasoning_options: [{ type: 'effort', values: CLAUDE_56_EFFORTS }],
+  option_specs: { reasoningLevel: { values: ['default', ...CLAUDE_56_EFFORTS] } },
 }
 
 const glm53FastFacts: ModelFactsPatch = {
@@ -227,6 +240,11 @@ export const opencodeOverlay: ProviderOverlay = {
         limit: { context: 1_000_000, output: 128_000 },
         reasoning_options: [{ type: 'effort', values: ['low', 'medium', 'high', 'xhigh', 'max'] }],
       }),
+    'claude-opus-5-6': paygModel('anthropic-messages', { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 }, {
+      ...claude56Facts,
+      canonical_model_id: 'anthropic/claude-opus-5-6',
+      name: 'Claude Opus 5.6',
+    }),
     'claude-sonnet-4-5': paygModel('anthropic-messages', {
         input: 3,
         output: 15,
@@ -256,6 +274,11 @@ export const opencodeOverlay: ProviderOverlay = {
         limit: { context: 1_000_000, output: 128_000 },
         reasoning_options: [{ type: 'effort', values: ['low', 'medium', 'high', 'xhigh', 'max'] }],
       }),
+    'claude-sonnet-5-6': paygModel('anthropic-messages', { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 }, {
+      ...claude56Facts,
+      canonical_model_id: 'anthropic/claude-sonnet-5-6',
+      name: 'Claude Sonnet 5.6',
+    }),
     'deepseek-v4-pro': paygModel('openai-completions', { input: 1.74, output: 3.48, cacheRead: 0.145, cacheWrite: 0 }, {
         canonical_model_id: 'deepseek/deepseek-v4-pro',
         limit: { context: 1_000_000, output: 384_000 },
@@ -1033,6 +1056,17 @@ export const opencodeGoOverlay: ProviderOverlay = {
       }),
     // https://opencode.ai/inference/go/v1/models
     'kimi-k3.1-pro-fast': goModel('openai-completions', kimiK31FastFacts),
+    // https://opencode.ai/inference/go/v1/models
+    'kimi-k3.2-flash': goModel('openai-completions', {
+      canonical_model_id: 'moonshotai/kimi-k3.2-flash',
+      name: 'Kimi K3.2 Flash',
+      limit: { context: 1_048_576, output: 1_048_576 },
+      modalities: { input: ['text', 'image', 'video'], output: ['text'] },
+      tool_call: true,
+      interleaved: { field: 'reasoning_content' },
+      reasoning_options: [{ type: 'effort', values: KIMI_K32_FLASH_EFFORTS, default: 'high' }],
+      option_specs: { reasoningLevel: { values: ['high', 'low', 'max'] } },
+    }),
     'longcat-2.5': goModel('openai-completions', {
         canonical_model_id: 'meituan/longcat-2.5',
         limit: { context: 1_000_000, output: 262144 },

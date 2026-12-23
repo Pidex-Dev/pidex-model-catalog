@@ -425,6 +425,25 @@ export const catalogOptionRules = [
     },
   },
   {
+    modelMatch: 'claude-(?:opus|sonnet)-5-6',
+    apiTypeMatch: 'anthropic-messages',
+    baseUrlMatch: 'https://opencode\\.ai/inference/anthropic/?',
+    optionSpecs: {
+      reasoningLevel: {
+        map: `${FIVE_LEVEL_EFFORT}
+          ? {"thinking": {"type": "adaptive"}, "output_config": {"effort": reasoningLevel}} : {}`,
+      },
+    },
+  },
+  {
+    modelMatch: 'kimi-k3\\.2-flash',
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: OPENCODE_GO_OPENAI_ENDPOINT,
+    optionSpecs: {
+      reasoningLevel: { map: THREE_LEVEL_CHAT_EFFORT },
+    },
+  },
+  {
     modelMatch: 'qwen3\\.8-(?:max|flash)',
     apiTypeMatch: 'anthropic-messages',
     baseUrlMatch: `${QWENCLOUD_PAYGO_HOST}/apps/anthropic/?`,
@@ -743,6 +762,8 @@ export const providerRules: Readonly<
     endpointAliases: ['https://opencode.ai/inference/v1', 'https://opencode.ai/inference'],
     supportedProtocols: {
       ...opencodeProtocolsFor(opencodeOverlay),
+      'claude-opus-5-6': ['anthropic-messages'],
+      'claude-sonnet-5-6': ['anthropic-messages'],
       'deepseek-v4.1-flash-fast': ['openai-completions'],
       'deepseek-v4.1-flash-ultra-fast': ['openai-completions'],
       'glm-5.3-fast': ['openai-completions'],
@@ -764,6 +785,7 @@ export const providerRules: Readonly<
         'glm-5.4': ['openai-completions'],
       'hy4-flash': ['openai-completions'],
       'kimi-k3.1-pro-fast': ['openai-completions'],
+      'kimi-k3.2-flash': ['openai-completions'],
       'minimax-m4': ['openai-completions', 'anthropic-messages'],
       'muse-ember-1.1': ['openai-responses'],
         'step-5': ['openai-completions'],
