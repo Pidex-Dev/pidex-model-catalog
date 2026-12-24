@@ -42,6 +42,10 @@ export const MODEL_OVERLAYS: ModelOverlayMap = {
     name: 'GPT-6.3 Astra',
     reasoning: true,
   },
+  'subquadratic/subq-savant-1.5': {
+    name: 'SubQ Savant 1.5',
+    reasoning: true,
+  },
   'xiaomi/mimo-v2.6-pro': XIAOMI_TOGGLE_REASONING,
   'xiaomi/mimo-v2.6-pro-ultraspeed': XIAOMI_TOGGLE_REASONING,
   'xiaomi/mimo-v2.6-flash': XIAOMI_TOGGLE_REASONING,

@@ -291,6 +291,34 @@ describe('pidex-model-catalog', () => {
     }
   })
 
+  test('maps only verified Chat efforts for the Vanchin 1214 Beijing pay-as-you-go route', () => {
+    const rule = catalogOptionRules.find((candidate) => candidate.modelMatch === 'vanchin/deepseek-v4\\.1-flash-1214')!
+    expect(rule.apiTypeMatch).toBe('openai-completions')
+    const endpoint = new RegExp('^(?:' + rule.baseUrlMatch + ')$')
+    expect(endpoint.test('https://maas.qianwenaiapi.com/compatible-mode/v1')).toBe(true)
+    expect(endpoint.test('https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1')).toBe(true)
+    expect(endpoint.test('https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1')).toBe(false)
+    expect(endpoint.test('https://ap-southeast-1.maas.qianwenaiapi.com/compatible-mode/v1')).toBe(false)
+    const map = compileModelOptionMap(rule.optionSpecs.reasoningLevel.map, 'reasoningLevel')
+    expect(map.evaluate('high')).toEqual({ reasoning_effort: 'high' })
+    expect(map.evaluate('max')).toEqual({ reasoning_effort: 'max' })
+    for (const level of ['low', 'disabled', 'xhigh']) expect(map.evaluate(level)).toEqual({})
+  })
+
+  test('maps exact paid SubQ Savant IDs to OpenCode Go Responses effort', () => {
+    const rule = catalogOptionRules.find((candidate) => candidate.modelMatch === 'subq-savant-1\\.[45]')!
+    expect(rule.apiTypeMatch).toBe('openai-responses')
+    const modelMatch = new RegExp('^(?:' + rule.modelMatch + ')$')
+    expect(modelMatch.test('subq-savant-1.4-free')).toBe(false)
+    expect(modelMatch.test('subq-savant-1.5-free')).toBe(false)
+    const endpoint = new RegExp('^(?:' + rule.baseUrlMatch + ')$')
+    expect(endpoint.test('https://opencode.ai/inference/go/openai/v1')).toBe(true)
+    expect(endpoint.test('https://opencode.ai/inference/openai/v1')).toBe(false)
+    const map = compileModelOptionMap(rule.optionSpecs.reasoningLevel.map, 'reasoningLevel')
+    for (const level of ['low', 'high', 'max']) expect(map.evaluate(level)).toEqual({ reasoning: { effort: level } })
+    for (const level of ['default', 'none', 'disabled', 'medium', 'xhigh']) expect(map.evaluate(level)).toEqual({})
+  })
+
   test('maps OpenCode Muse Ember Responses and Go MiniMax M4 Messages independently', () => {
     const cases = [
       {
@@ -1600,7 +1628,7 @@ test('OpenCode pay-as-you-go and OpenCode Go subscription build with native prot
     'https://opencode.ai/inference/go/v1',
     'https://opencode.ai/inference/go',
   ])
-  expect(Object.keys(opencodeGo.models)).toHaveLength(35)
+  expect(Object.keys(opencodeGo.models)).toHaveLength(37)
 
   // Free-tier (HTTP 403 outside OpenCode), retired, and non-chat models must be excluded.
   for (const excluded of [
@@ -1652,7 +1680,7 @@ test('OpenCode pay-as-you-go and OpenCode Go subscription build with native prot
   const kimiFast = 'kimi-k3.1-pro-fast'
   const nativeOnly = new Set(['gpt-6.3-astra', fast, ultraFast, hy4Flash, muse, 'glm-5.4', 'step-5', glmFast, kimiFast])
   const consoleNativeOnly = new Set([...nativeOnly, 'hy4', 'minimax-m3.1-flash', 'claude-opus-5-6', 'claude-sonnet-5-6'])
-  const goNativeOnly = new Set([...nativeOnly, 'kimi-k3.2-flash'])
+  const goNativeOnly = new Set([...nativeOnly, 'kimi-k3.2-flash', 'subq-savant-1.4', 'subq-savant-1.5'])
   for (const [provider, restricted] of [[opencode, consoleNativeOnly], [opencodeGo, goNativeOnly]] as const) {
     for (const [id, binding] of Object.entries(provider.models)) {
       expect(binding.baseUrl).toBeUndefined()
@@ -1773,6 +1801,19 @@ test('OpenCode pay-as-you-go and OpenCode Go subscription build with native prot
     overrides: { option_specs: { reasoningLevel: { values: ['high', 'low', 'max'] } } },
     pricing: { billingMode: 'subscription' },
   })
+  for (const id of ['subq-savant-1.4', 'subq-savant-1.5']) {
+    const modelRef = `subquadratic/${id}`
+    expect(opencodeGo.models[id]).toMatchObject({ modelRef, supportedProtocols: ['openai-responses'] })
+    expect(opencode.models[id]).toBeUndefined()
+    expect(opencodeGo.models[`${id}-free`]).toBeUndefined()
+    expect(legacy.providers['opencode-go']?.models[id]?.reasoning_options)
+      .toEqual([{ type: 'effort', values: ['low', 'high', 'max'], default: 'high' }])
+    expect(knowledge.models[modelRef]?.option_specs).toBeUndefined()
+    expect(knowledge.models[modelRef]?.providers['opencode-go']).toMatchObject({
+      overrides: { option_specs: { reasoningLevel: { values: ['high', 'low', 'max'] } } },
+      pricing: { billingMode: 'subscription' },
+    })
+  }
   expect(knowledge.models['meta/muse-ember-1.1']?.providers['opencode-go']).toMatchObject({
     overrides: { limit: { output: 270_000 } },
     pricing: { billingMode: 'subscription' },
@@ -1803,6 +1844,23 @@ test('OpenCode pay-as-you-go and OpenCode Go subscription build with native prot
   expect(opencode.models[hy4Flash]).toBeUndefined()
   const snapshot1214 = knowledge.models['deepseek/deepseek-v4.1-flash-1214']
   expect(snapshot1214?.option_specs).toBeUndefined()
+  const vanchin = 'vanchin/deepseek-v4.1-flash-1214'
+  expect(catalog.providers['qianwen-cn']?.endpointAliases)
+    .toContain('https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1')
+  expect(catalog.providers['qianwen-cn']?.models[vanchin]).toMatchObject({
+    modelRef: 'deepseek/deepseek-v4.1-flash-1214',
+    supportedProtocols: ['openai-completions'],
+  })
+  expect(catalog.providers['qianwen-cn']?.models['deepseek-v4.1-flash-1214']?.supportedProtocols).toHaveLength(3)
+  expect(catalog.providers['qwen-token-plan-cn']?.models[vanchin]).toBeUndefined()
+  const qianwenOffer = snapshot1214?.providers['qianwen-cn']
+  expect(qianwenOffer?.providerModelId).toBe('deepseek-v4.1-flash-1214')
+  expect(qianwenOffer?.modelOverrides?.[vanchin]).toMatchObject({
+    overrides: { option_specs: { reasoningLevel: { values: ['high', 'max'] } } },
+    pricing: { scheduleId: 'flat-cny', busy: { input: 2, output: 8, cacheRead: 0.04, cacheWrite: null } },
+  })
+  expect(legacy.providers['qianwen-cn']?.models[vanchin]?.reasoning_options)
+    .toEqual([{ type: 'effort', values: ['high', 'max'], default: 'high' }])
   const consoleOffer = snapshot1214?.providers.opencode
   expect(consoleOffer?.overrides?.reasoning_options)
     .toEqual([{ type: 'toggle' }, { type: 'effort', values: ['low', 'high', 'max'] }])
