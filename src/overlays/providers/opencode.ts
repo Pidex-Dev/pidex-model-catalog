@@ -19,6 +19,7 @@ const ZERO_CASH_COST = {
 const DEEPSEEK_FLASH_EFFORTS = ['low', 'high', 'max']
 const CLAUDE_56_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max']
 const KIMI_K32_FLASH_EFFORTS = ['low', 'high', 'max']
+const SUBQ_SAVANT_EFFORTS = ['low', 'high', 'max']
 const HY4_EFFORTS = ['none', 'high']
 export const DEEPSEEK_FLASH_FAST_LEVELS = ['default', ...DEEPSEEK_FLASH_EFFORTS]
 export const HY4_LEVELS = ['default', ...HY4_EFFORTS]
@@ -52,6 +53,14 @@ const claude56Facts: ModelFactsPatch = {
   thinking_level_map: { off: null },
   reasoning_options: [{ type: 'effort', values: CLAUDE_56_EFFORTS }],
   option_specs: { reasoningLevel: { values: ['default', ...CLAUDE_56_EFFORTS] } },
+}
+
+const subqSavantFacts: ModelFactsPatch = {
+  limit: { context: 4_194_304, output: 4_194_304 },
+  modalities: { input: ['text', 'image', 'pdf'], output: ['text'] },
+  tool_call: true,
+  reasoning_options: [{ type: 'effort', values: SUBQ_SAVANT_EFFORTS, default: 'high' }],
+  option_specs: { reasoningLevel: { values: ['high', 'low', 'max'] } },
 }
 
 const glm53FastFacts: ModelFactsPatch = {
@@ -1176,6 +1185,17 @@ export const opencodeGoOverlay: ProviderOverlay = {
       interleaved: { field: 'reasoning_content' },
       reasoning_options: [{ type: 'effort', values: STEP_5_EFFORTS }],
       option_specs: { reasoningLevel: { values: OPENCODE_GO_STEP_5_LEVELS } },
+    }),
+    // https://opencode.ai/inference/go/v1/models
+    'subq-savant-1.4': goModel('openai-responses', {
+      ...subqSavantFacts,
+      name: 'SubQ Savant 1.4',
+      canonical_model_id: 'subquadratic/subq-savant-1.4',
+    }),
+    'subq-savant-1.5': goModel('openai-responses', {
+      ...subqSavantFacts,
+      name: 'SubQ Savant 1.5',
+      canonical_model_id: 'subquadratic/subq-savant-1.5',
     }),
   },
 }

@@ -444,6 +444,28 @@ export const catalogOptionRules = [
     },
   },
   {
+    modelMatch: 'subq-savant-1\\.[45]',
+    apiTypeMatch: 'openai-responses',
+    baseUrlMatch: OPENCODE_GO_OPENAI_ENDPOINT,
+    optionSpecs: {
+      reasoningLevel: {
+        map: `reasoningLevel == "low" || reasoningLevel == "high" || reasoningLevel == "max"
+          ? {"reasoning": {"effort": reasoningLevel}} : {}`,
+      },
+    },
+  },
+  {
+    modelMatch: 'vanchin/deepseek-v4\\.1-flash-1214',
+    apiTypeMatch: 'openai-completions',
+    baseUrlMatch: 'https://(?:cn-beijing\\.)?maas\\.qianwenaiapi\\.com/compatible-mode/v1/?',
+    optionSpecs: {
+      reasoningLevel: {
+        map: `reasoningLevel == "high" || reasoningLevel == "max"
+          ? {"reasoning_effort": reasoningLevel} : {}`,
+      },
+    },
+  },
+  {
     modelMatch: 'qwen3\\.8-(?:max|flash)',
     apiTypeMatch: 'anthropic-messages',
     baseUrlMatch: `${QWENCLOUD_PAYGO_HOST}/apps/anthropic/?`,
@@ -789,9 +811,12 @@ export const providerRules: Readonly<
       'minimax-m4': ['openai-completions', 'anthropic-messages'],
       'muse-ember-1.1': ['openai-responses'],
         'step-5': ['openai-completions'],
+      'subq-savant-1.4': ['openai-responses'],
+      'subq-savant-1.5': ['openai-responses'],
     },
   },
   'qianwen-cn': {
+    endpointAliases: ['https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1'],
     canonicalIds: {
       'ZHIPU/GLM-5.3-FlashX': 'zhipuai/glm-5.3-flashx',
       'qwen3.7-text-embedding-flash': 'alibaba/qwen3.7-text-embedding-flash',
@@ -814,6 +839,7 @@ export const providerRules: Readonly<
       'deepseek-v4.1-flash': OPENAI_FIRST_PROTOCOLS,
       'deepseek-v4.1-flash-1017': OPENAI_FIRST_PROTOCOLS,
       'deepseek-v4.1-flash-1214': OPENAI_FIRST_PROTOCOLS,
+      'vanchin/deepseek-v4.1-flash-1214': ['openai-completions'],
       'deepseek-v4-pro-0813': OPENAI_FIRST_PROTOCOLS,
       'kimi/kimi-k3.1-pro': OPENAI_FIRST_PROTOCOLS,
       'kimi-k3.1-pro-prime': ['openai-responses', 'anthropic-messages'],

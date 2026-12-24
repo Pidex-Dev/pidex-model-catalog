@@ -252,6 +252,21 @@ export const qianwenCnOverlay: ProviderOverlay = {
         cacheWrite: null,
       }),
     },
+    // https://platform.qianwenai.com/docs/developer-guides/third-party-models/deepseek-kuaishou
+    'vanchin/deepseek-v4.1-flash-1214': {
+      ...deepseekFlash1214,
+      name: 'DeepSeek V4.1 Flash 1214（快手万擎）',
+      limit: { context: 1_048_576, input: 1_048_576, output: 393_216 },
+      // The guide also describes low as mapping to high, so expose the confirmed independent efforts.
+      reasoning_options: [{ type: 'effort', values: ['high', 'max'], default: 'high' }],
+      option_specs: { reasoningLevel: { values: ['high', 'max'] } },
+      pricing: withFlatPricing(FLAT_CNY, {
+        input: 2,
+        output: 8,
+        cacheRead: 0.04,
+        cacheWrite: null,
+      }),
+    },
     'deepseek-v4-pro-0813': {
       canonical_model_id: 'deepseek/deepseek-v4-pro-0813',
       interleaved: { field: 'reasoning_content' },
